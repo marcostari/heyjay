@@ -46,16 +46,16 @@ test("parseFileReply is tolerant of fences, prose and garbage", () => {
 test("folders lists every folder except the root, with paths from the top", () => {
   const tree = [{
     id: "0", title: "", children: [
-      { id: "1", title: "Bookmarks bar", children: [
-        { id: "5", title: "Dev", children: [{ id: "6", title: "Email", children: [] }, { id: "9", title: "x", url: "https://x.com" }] },
+      { id: "1", parentId: "0", title: "Bookmarks bar", children: [
+        { id: "5", parentId: "1", title: "Dev", children: [{ id: "6", parentId: "5", title: "Email", children: [] }, { id: "9", title: "x", url: "https://x.com" }] },
       ] },
-      { id: "2", title: "Other bookmarks", children: [] },
+      { id: "2", parentId: "0", title: "Other bookmarks", children: [] },
     ],
   }];
   assert.deepEqual(folders(tree), [
-    { id: "1", path: "Bookmarks bar" },
-    { id: "5", path: "Bookmarks bar / Dev" },
-    { id: "6", path: "Bookmarks bar / Dev / Email" },
-    { id: "2", path: "Other bookmarks" },
+    { id: "1", parentId: "0", path: "Bookmarks bar" },
+    { id: "5", parentId: "1", path: "Bookmarks bar / Dev" },
+    { id: "6", parentId: "5", path: "Bookmarks bar / Dev / Email" },
+    { id: "2", parentId: "0", path: "Other bookmarks" },
   ]);
 });

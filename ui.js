@@ -82,10 +82,10 @@
 @keyframes bs-spin{to{transform:rotate(360deg)}}
 .bs-section{padding:6px 18px 2px;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;opacity:.5}
 .bs-list{max-height:424px;overflow-y:auto;overscroll-behavior:contain;margin:0;padding:0}
-.bs-list::-webkit-scrollbar{width:12px}
-.bs-list::-webkit-scrollbar-track{background:transparent}
-.bs-list::-webkit-scrollbar-thumb{background:rgba(127,127,127,.45) padding-box;border:3px solid transparent;border-radius:6px}
-.bs-list::-webkit-scrollbar-thumb:hover{background-color:rgba(127,127,127,.7)}
+.bs-list::-webkit-scrollbar,.bs-col::-webkit-scrollbar,.bs-cols::-webkit-scrollbar{width:12px;height:12px}
+.bs-list::-webkit-scrollbar-track,.bs-col::-webkit-scrollbar-track,.bs-cols::-webkit-scrollbar-track{background:transparent}
+.bs-list::-webkit-scrollbar-thumb,.bs-col::-webkit-scrollbar-thumb,.bs-cols::-webkit-scrollbar-thumb{background:rgba(127,127,127,.45) padding-box;border:3px solid transparent;border-radius:6px}
+.bs-list::-webkit-scrollbar-thumb:hover,.bs-col::-webkit-scrollbar-thumb:hover,.bs-cols::-webkit-scrollbar-thumb:hover{background-color:rgba(127,127,127,.7)}
 .bs-list:not(:empty){padding:6px 0;border-top:1px solid rgba(0,0,0,.1)}
 .bs-row{display:flex;align-items:center;gap:12px;box-sizing:border-box;height:52px;margin:0 8px;padding:0 10px;border-radius:8px;cursor:default}
 .bs-row img{width:24px;height:24px;flex:none;border-radius:4px}
@@ -97,7 +97,24 @@
 .bs-domain{margin-left:8px;font-size:12px}
 .bs-desc{font-size:12px;margin-top:2px}
 .bs-folder{flex:none;max-width:120px;font-size:12px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.bs-cols{display:flex;height:300px;margin:12px -20px 0;overflow-x:auto;overflow-y:hidden;overscroll-behavior:contain;border-top:1px solid rgba(0,0,0,.1)}
+.bs-col{flex:none;box-sizing:border-box;width:33.334%;padding:6px 0;overflow-y:auto;overscroll-behavior:contain;border-right:1px solid rgba(127,127,127,.2)}
+.bs-cdiv{height:1px;margin:4px 14px;background:rgba(127,127,127,.25)}
+.bs-row.bs-crow{height:28px;gap:6px;margin:0 6px;padding:0 6px;border-radius:6px}
+.bs-crow svg{width:16px;height:16px;padding:0}
+.bs-crow .bs-line{flex:1;min-width:0}
+.bs-crow svg.bs-chev{width:14px;height:14px}
+.bs-crow:hover{background:rgba(127,127,127,.12)}
+.bs-crow.bs-anc{background:rgba(127,127,127,.2)}
+.bs-crow input{flex:1;min-width:0;box-sizing:border-box;margin:0;padding:2px 6px;font:inherit;font-size:13px;border-radius:5px;outline:0;
+  border:1px solid #0a64d8;background:rgba(127,127,127,.1);color:inherit}
+.bs-crow .bs-dim{font-size:12px}
+.bs-pfoot{align-items:center;margin:0 -20px -18px;padding:10px 20px;border-top:1px solid rgba(0,0,0,.1)}
+.bs-ftrail{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:13px}
+.bs-crumb{cursor:pointer;border-radius:4px}
+.bs-crumb:hover{opacity:1;text-decoration:underline}
 .bs-row.bs-sel{background:#0a64d8;color:#fff}
+.bs-crow.bs-sel svg{opacity:.9}
 .bs-row.bs-sel .bs-domain,.bs-row.bs-sel .bs-desc,.bs-row.bs-sel .bs-folder,.bs-row.bs-sel .bs-dim{opacity:.8}
 @media (prefers-color-scheme:dark){
   .bs-panel{color:#f5f5f7;background:rgba(40,40,42,.8);border-color:rgba(255,255,255,.14)}
@@ -109,7 +126,8 @@
   .bs-buttons .bs-primary{background:#0a84ff}
   .bs-check[aria-checked=true] .bs-box{background:#0a84ff;border-color:#0a84ff}
   .bs-buttons .bs-primary:hover{background:#3b9cff}
-  .bs-list:not(:empty){border-top-color:rgba(255,255,255,.12)}
+  .bs-list:not(:empty),.bs-cols,.bs-pfoot{border-top-color:rgba(255,255,255,.12)}
+  .bs-crow input{border-color:#0a84ff}
   .bs-row.bs-sel{background:#0a84ff}
 }`;
 
@@ -146,6 +164,12 @@
     ["circle", { cx: 12, cy: 12, r: 3 }],
   ]);
   const bookmarkIcon = () => svgIcon([["path", { d: "m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z" }]]);
+  const folderIcon = () => svgIcon([["path", { d: "M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z" }]]);
+  const chevronIcon = () => {
+    const svg = svgIcon([["path", { d: "m9 18 6-6-6-6" }]]);
+    svg.classList.add("bs-chev");
+    return svg;
+  };
   // Suggestions are sites Chrome has no favicon for.
   const globeIcon = () => svgIcon([
     ["circle", { cx: 12, cy: 12, r: 10 }],
@@ -443,10 +467,8 @@
       frow.append(trail, change);
       const fwrap = el("div", "bs-field");
       fwrap.append(label, frow);
-      const showFolder = () => {
-        const s = pending ? [...pending.parents, pending.title] : segs(pathOf(folderId));
-        trail.replaceChildren(...(s.length > 1 ? [el("span", "bs-dim", s.slice(0, -1).join(" › ") + " › ")] : []), el("span", "bs-last", s[s.length - 1]), ...(pending ? [el("span", "bs-tag", "new")] : []));
-      };
+      const trailNodes = (s, isNew) => [...(s.length > 1 ? [el("span", "bs-dim", s.slice(0, -1).join(" › ") + " › ")] : []), el("span", "bs-last", s[s.length - 1]), ...(isNew ? [el("span", "bs-tag", "new")] : [])];
+      const showFolder = () => trail.replaceChildren(...trailNodes(pending ? [...pending.parents, pending.title] : segs(pathOf(folderId)), !!pending));
       showFolder();
       const error = el("div", "bs-error");
       const remove = el("button", "bs-remove", "Remove");
@@ -490,8 +512,17 @@
         cancel.addEventListener("click", () => close());
         wrap.append(search, cancel);
         const list = el("div", "bs-list");
+        const strip = el("div", "bs-cols");
+        const ftrail = el("span", "bs-ftrail");
+        ftrail.addEventListener("mousedown", (e) => e.preventDefault()); // keeps focus in the search input
+        const choose = el("button", "bs-primary", "Choose");
+        choose.type = "button";
+        const foot = el("div", "bs-buttons bs-pfoot");
+        foot.append(ftrail, choose);
+        const colsView = el("div");
+        colsView.append(strip, foot);
         const view = el("div", "bs-pick");
-        view.append(wrap, list);
+        view.append(wrap, list, colsView);
         let shown = [];
         let els = [];
         let cur = 0;
@@ -548,12 +579,128 @@
           cur = words.length ? 0 : Math.max(0, shown.findIndex((x) => x.id === folderId && !pending));
           go(cur);
         };
-        search.addEventListener("input", render);
+
+        // Column view, shown while the search is empty: sel is the selected folder.
+        const barId = folders[0].id;
+        const byId = new Map(folders.map((f) => [f.id, f]));
+        const kids = (id) => folders.filter((f) => f.parentId === id);
+        const name = (f) => segs(f.path).pop();
+        const roots = folders.filter((f) => !byId.has(f.parentId));
+        const top = [...kids(barId), null, ...roots.slice(1)]; // null is the divider
+        const atTop = (f) => f.parentId === barId || !byId.has(f.parentId);
+        let sel = byId.has(pending ? pending.parentId : folderId) ? (pending ? pending.parentId : folderId) : barId;
+        let naming = null;
+        choose.addEventListener("click", () => close({ id: sel }));
+        strip.addEventListener("mousedown", (e) => e.target.tagName !== "INPUT" && e.preventDefault()); // keeps focus in the search input
+        const newRow = () => {
+          const row = el("div", "bs-row bs-crow bs-dim", "＋ New folder");
+          row.addEventListener("click", () => {
+            const inp = el("input");
+            inp.type = "text";
+            inp.placeholder = "Folder name";
+            inp.spellcheck = false;
+            inp.autocomplete = "off";
+            const dup = el("span", "bs-dim", "Already exists");
+            dup.hidden = true;
+            row.className = "bs-row bs-crow";
+            row.replaceChildren(inp, dup);
+            naming = inp;
+            inp.focus();
+            inp.addEventListener("input", () => (dup.hidden = true));
+            inp.addEventListener("keydown", (e) => {
+              if (e.isComposing) return;
+              if (e.key === "Enter") {
+                e.preventDefault();
+                const title = inp.value.trim();
+                if (!title) return;
+                if (kids(sel).some((f) => name(f).toLowerCase() === title.toLowerCase())) dup.hidden = false;
+                else close({ create: { parentId: sel, title, parents: segs(byId.get(sel).path) } });
+              } else if (e.key === "Escape") {
+                e.preventDefault();
+                naming = null;
+                renderCols();
+                search.focus();
+              }
+            });
+          }, { once: true });
+          return row;
+        };
+        const renderCols = () => {
+          const chain = [];
+          for (let f = byId.get(sel); f; f = byId.get(f.parentId)) chain.unshift(f.id);
+          const path = chain[0] === barId ? chain.slice(1) : chain;
+          const cols = [top, ...path.map(kids)];
+          const last = cols.length - 1;
+          const at = path.length ? cols[last].length : kids(barId).length;
+          cols[last] = [...cols[last].slice(0, at), "new", ...cols[last].slice(at)];
+          const scroll = [...strip.children].map((c) => c.scrollTop);
+          strip.replaceChildren(...cols.map((items) => {
+            const col = el("div", "bs-col");
+            col.append(...items.map((f) => {
+              if (!f) return el("div", "bs-cdiv");
+              if (f === "new") return newRow();
+              const row = el("div", "bs-row bs-crow" + (f.id === sel ? " bs-sel" : path.includes(f.id) ? " bs-anc" : ""));
+              row.append(folderIcon(), el("span", "bs-line", name(f)), ...(kids(f.id).length ? [chevronIcon()] : []));
+              row.addEventListener("click", (e) => {
+                if (e.detail > 1) close({ id: f.id });
+                else {
+                  sel = f.id;
+                  renderCols();
+                }
+              });
+              return row;
+            }));
+            return col;
+          }));
+          [...strip.children].forEach((c, i) => {
+            c.scrollTop = scroll[i] || 0;
+            c.querySelector(".bs-sel, .bs-anc")?.scrollIntoView({ block: "nearest", inline: "nearest" });
+          });
+          strip.scrollLeft = strip.scrollWidth;
+          // Footer trail: each parent is clickable and selects that folder.
+          const crumbs = path.length ? path : [sel];
+          ftrail.replaceChildren(...crumbs.flatMap((id, i) => {
+            if (i === crumbs.length - 1) return [el("span", "bs-last", name(byId.get(id)))];
+            const c = el("span", "bs-dim bs-crumb", name(byId.get(id)));
+            c.addEventListener("click", () => {
+              sel = id;
+              renderCols();
+            });
+            return [c, el("span", "bs-dim", " › ")];
+          }));
+        };
+        const refresh = () => {
+          const flat = search.value !== "";
+          list.hidden = !flat;
+          colsView.hidden = flat;
+          if (flat) render();
+          else renderCols();
+        };
+        const colKey = (e) => {
+          const f = byId.get(sel);
+          const sibs = atTop(f) ? top.filter(Boolean) : kids(f.parentId);
+          const move = (to) => {
+            if (!to) return;
+            sel = to.id;
+            renderCols();
+          };
+          if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+            const down = e.key === "ArrowDown";
+            move(sel === barId ? (down ? sibs[0] : sibs[sibs.length - 1]) : sibs[sibs.indexOf(f) + (down ? 1 : -1)]);
+          } else if (e.key === "ArrowRight") move(kids(sel)[0]);
+          else if (e.key === "ArrowLeft") move(atTop(f) ? null : byId.get(f.parentId));
+          else if (e.key === "Enter") close({ id: sel });
+          else return;
+          e.preventDefault();
+        };
+        search.addEventListener("input", refresh);
         picker = (e) => {
+          if (e.target.closest?.(".bs-crow")) return; // the new folder name field handles its own keys
           if (e.key === "Escape") {
             e.preventDefault();
             close();
-          } else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+          } else if (!search.value) colKey(e);
+          else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
             e.preventDefault();
             if (els.length) go((cur + (e.key === "ArrowDown" ? 1 : els.length - 1)) % els.length);
           } else if (e.key === "Enter") {
@@ -567,10 +714,8 @@
             }
           }
         };
-        // Starts from the selected folder's path, so deleting a level or typing " >" moves from there.
-        search.value = (pending ? [...pending.parents, pending.title] : segs(pathOf(folderId))).join(" > ");
         form.replaceChildren(view);
-        render();
+        refresh();
         search.focus();
       }
       trail.addEventListener("click", openPicker);
