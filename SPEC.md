@@ -7,7 +7,7 @@ Runs only on the user's Mac, loaded unpacked. Plain JavaScript, no build step, n
 ## Scope
 
 In: overlay search, add bookmark, keyword ranking over enriched bookmarks, background enrichment through OpenRouter, ask mode, options page.
-Out (later): embedding/semantic search, sync, saving non-link content.
+Out: sync, saving non-link content. Planned work is in ROADMAP.md.
 
 ## Data
 
