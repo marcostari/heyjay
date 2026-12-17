@@ -11,7 +11,7 @@ A Spotlight-style search over your Chrome bookmarks. An LLM (via OpenRouter) des
 
 1. Open the extension's options page (Details → Extension options).
 2. Paste your OpenRouter API key. Optionally type another model; the default is `deepseek/deepseek-v4.1-flash-1214`.
-3. Click **Describe now**. Progress is shown on the same page; descriptions also run automatically in the background.
+3. Click **Describe now**. Nothing is described until you do. Progress is shown on the same page; after that, new bookmarks are described automatically in the background.
 
 Search works without a key, on title, URL and folder.
 

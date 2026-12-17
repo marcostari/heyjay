@@ -75,7 +75,7 @@ async function status() {
     pausedUntil: state.pausedUntil || 0,
     lastError: state.lastError || "",
     running: (state.lockUntil || 0) > Date.now(),
-    stopped: !!state.stopped,
+    stopped: state.stopped === true,
   };
 }
 
@@ -310,7 +310,8 @@ async function runEnrichment() {
     while (true) {
       const settings = await getSettings();
       const { pausedUntil = 0, stopped } = await get("state", {});
-      if (!settings.apiKey || pausedUntil > Date.now() || stopped) break;
+      // `stopped` is unset until the first "Describe now" or "Redo all": saving a key starts nothing.
+      if (!settings.apiKey || pausedUntil > Date.now() || stopped !== false) break;
       const pending = (await loadItems()).filter((i) => !i.description && i.attempts < MAX_ATTEMPTS);
       if (!pending.length) break;
       await patchState({ lockUntil: Date.now() + LOCK_MS, lastRunAt: Date.now() });
