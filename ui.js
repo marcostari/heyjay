@@ -21,8 +21,13 @@
 .bs-pills::-webkit-scrollbar{display:none}
 .bs-pills.bs-dragging{cursor:grabbing;user-select:none}
 .bs-pills:empty{display:none}
-.bs-pill{flex:none;max-width:260px;padding:4px 10px;border:0;border-radius:999px;font:inherit;font-size:12px;white-space:nowrap;
-  overflow:hidden;text-overflow:ellipsis;background:rgba(127,127,127,.15);color:inherit;cursor:pointer}
+.bs-pill{flex:none;position:relative;display:flex;max-width:260px;padding:4px 10px;border:0;border-radius:999px;font:inherit;font-size:12px;white-space:nowrap;
+  background:rgba(127,127,127,.15);color:inherit;cursor:pointer}
+.bs-pill-q{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.bs-x{position:absolute;right:5px;top:50%;width:14px;height:14px;margin-top:-7px;border-radius:50%;line-height:14px;text-align:center;opacity:0}
+.bs-pill:hover .bs-x{opacity:.6}
+.bs-pill:hover .bs-pill-q{-webkit-mask-image:linear-gradient(to left,transparent 18px,#000 32px);mask-image:linear-gradient(to left,transparent 18px,#000 32px)}
+.bs-pill .bs-x:hover{opacity:1;background:rgba(127,127,127,.35)}
 .bs-pill:hover{background:rgba(127,127,127,.28)}
 .bs-pill.bs-active{background:#0a64d8;color:#fff}
 .bs-pills+.bs-answer{border-top:1px solid rgba(0,0,0,.1)}
@@ -226,9 +231,23 @@
     function renderPills(activeQ) {
       pills.replaceChildren(
         ...history.map((h) => {
-          const b = el("button", "bs-pill" + (h.q === activeQ ? " bs-active" : ""), h.q.length > 32 ? h.q.slice(0, 31) + "…" : h.q);
+          const b = el("button", "bs-pill" + (h.q === activeQ ? " bs-active" : ""));
+          const x = el("span", "bs-x", "×");
+          x.title = "Remove";
+          b.append(el("span", "bs-pill-q", h.q.length > 32 ? h.q.slice(0, 31) + "…" : h.q), x);
           b.title = h.q;
-          b.addEventListener("click", () => {
+          b.addEventListener("click", async (e) => {
+            if (e.target === x) {
+              history = ((await chrome.storage.local.get("askHistory")).askHistory || []).filter((o) => o.q !== h.q);
+              await chrome.storage.local.set({ askHistory: history });
+              if (h.q === activeQ) {
+                input.value = "";
+                hint.hidden = true;
+                query();
+              } else renderPills(activeQ);
+              input.focus();
+              return;
+            }
             ++seq;
             stopStatus();
             input.value = h.q;

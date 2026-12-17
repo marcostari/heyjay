@@ -74,8 +74,20 @@ async function showShortcut() {
 $("shortcut").addEventListener("click", () => chrome.tabs.create({ url: "chrome://extensions/shortcuts" }));
 window.addEventListener("focus", showShortcut);
 
+async function showAsk() {
+  $("clearAsk").disabled = !((await chrome.storage.local.get("askHistory")).askHistory || []).length;
+}
+$("clearAsk").addEventListener("click", async () => {
+  if (!confirm("Clear all recent questions?")) return;
+  await chrome.storage.local.remove("askHistory");
+});
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area === "local" && changes.askHistory) showAsk();
+});
+
 loadModels();
 showShortcut();
+showAsk();
 
 refresh();
 setInterval(refresh, 2000);

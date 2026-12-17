@@ -52,19 +52,23 @@
   </div>
 </div>
 
-<h2>AI descriptions</h2>
+<h2>AI</h2>
 <div class="card">
   <div class="row">
     <div class="title"><label for="apiKey">OpenRouter API key</label><a href="https://openrouter.ai/keys" target="_blank" rel="noopener">Get a key</a></div>
-    <div class="desc">Used only to write the bookmark descriptions. Stored in this browser.</div>
+    <div class="desc">Used to describe bookmarks and answer questions. Stored in this browser.</div>
     <input id="apiKey" type="password" autocomplete="off">
   </div>
   <div class="row">
     <div class="title"><label for="model">Model</label></div>
-    <div class="desc">Writes each bookmark's description, tags and use cases. Redo all to rewrite existing ones with a new model.</div>
+    <div class="desc">Describes each bookmark and answers questions. Redo all to rewrite existing descriptions with a new model.</div>
     <input id="model" list="modelList" autocomplete="off">
     <datalist id="modelList"></datalist>
   </div>
+</div>
+
+<h2>Descriptions</h2>
+<div class="card">
   <div class="row">
     <div id="progressText"></div>
     <progress id="bar" value="0" max="1"></progress>
@@ -74,6 +78,17 @@
       <button id="stop" hidden>Stop</button>
       <button id="describe" class="primary"><span class="spin"></span><span id="describeLabel">Describe now</span></button>
     </div>
+  </div>
+</div>
+
+<h2>Ask</h2>
+<div class="card">
+  <div class="row line">
+    <div>
+      <div class="title">Recent questions</div>
+      <div class="desc">Questions asked with ⇧↵ are kept on this Mac so you can reopen them from the pills.</div>
+    </div>
+    <button id="clearAsk">Clear…</button>
   </div>
 </div>
 </main>
