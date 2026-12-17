@@ -21,7 +21,7 @@ Out (later): embedding/semantic search, "ask" mode, sync, saving non-link conten
 ## Enrichment (background service worker)
 
 - Pending = indexed bookmarks with no enrichment, excluding those that failed 3 times. Nothing runs without an API key; search still works on title, URL and folder.
-- Takes 10 bookmarks at a time. For each, fetches the page (8 s timeout, HTML only, first ~300 KB) and extracts title, meta/og description, the first few h1/h2, and ~1000 chars of visible text. Regex based (no DOM in a service worker). A failed fetch (login page, 403, timeout) is not an error: the item is sent with title, URL and folder only.
+- Works in rounds of up to 10 batches of 10 bookmarks, run in parallel. For each bookmark, fetches the page (8 s timeout, HTML only, first ~300 KB) and extracts title, meta/og description, the first few h1/h2, and ~1000 chars of visible text. Regex based (no DOM in a service worker). A failed fetch (login page, 403, timeout) is not an error: the item is sent with title, URL and folder only.
 - One OpenRouter call per batch: `POST https://openrouter.ai/api/v1/chat/completions` with `model`, `response_format: {type: "json_object"}`, low temperature. The model returns `{"items":[{"id","description","tags","uses"}]}`.
   - description: one plain sentence saying what it is, ≤ 140 chars, no marketing.
   - tags: 4–8 lowercase keywords, including category and common synonyms/abbreviations ("vector db", "vector database").
@@ -29,7 +29,7 @@ Out (later): embedding/semantic search, "ask" mode, sync, saving non-link conten
   - For a login, sign-up, dashboard or app URL of a product or service, describe the product itself, not the login page. Only articles, guides, docs pages, repositories and specific sites the user manages (e.g. a client's WordPress admin) are described as that specific page.
   - The folder is a hint about context; folder names and generic words (tools, infra, knowledge, resources) are not copied into tags unless they describe the item.
 - Parsing is tolerant (JSON inside code fences or prose) and validates/clamps each field. Items missing from the reply count as a failed attempt.
-- Requests run one at a time, at least 1 s apart. On HTTP 429 pause until the reset time from the response (or 60 s) and resume later. A single lock (`lockUntil`, expires after 90 s so a killed worker doesn't block runs) prevents concurrent runs; install and browser startup clear it first, since nothing can be running then.
+- Rounds run one after another, at least 1 s apart; a round's results are saved together in one write, including batches that finished while another failed or the run was stopped. On HTTP 429 in any batch pause until the reset time from the response (or 60 s) and resume later; any batch error ends the run after the round. A single lock (`lockUntil`, expires after 90 s so a killed worker doesn't block runs) prevents concurrent runs; install and browser startup clear it first, since nothing can be running then.
 - "Stop" sets `stopped` and aborts the run in progress (OpenRouter and page fetches) without recording an error or a failed attempt. While `stopped`, no run starts from any trigger; "Describe now" and "Redo all" clear it.
 - Triggers: install, browser startup, bookmark created/changed, a `chrome.alarms` alarm every minute (no-op when nothing is pending or paused), and "Describe now" in options.
 

@@ -7,6 +7,7 @@ import { search } from "./lib/search.js";
 const API_URL = "https://openrouter.ai/api/v1/chat/completions";
 const MAX_ATTEMPTS = 3;
 const BATCH_SIZE = 10;
+const CONCURRENCY = 10;
 const LOCK_MS = 90_000;
 
 // ---- index: bookmarks merged with enrichments and opens ----
@@ -157,7 +158,8 @@ function resetTime(res) {
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-// Describes one batch. Returns false when the loop should stop (paused or failed).
+// Describes one batch. Returns { results: url -> enrichment, missing: urls absent from the reply };
+// the caller saves them. Throws on failure; a 429 also sets the pause and throws with rateLimited.
 async function processBatch(batch, settings, signal) {
   const pages = await Promise.all(batch.map((b) => fetchPage(b.url, signal)));
   const items = batch.map((b, i) => ({ id: String(i + 1), url: b.url, title: b.title, path: b.path, page: pages[i] }));
@@ -179,7 +181,7 @@ async function processBatch(batch, settings, signal) {
   });
   if (res.status === 429) {
     await patchState({ pausedUntil: resetTime(res), lastError: "Rate limited" });
-    return false;
+    throw Object.assign(new Error("Rate limited"), { rateLimited: true });
   }
   const data = await res.json().catch(() => ({}));
   signal.throwIfAborted(); // a stop while reading the reply is a stop, not a failed batch
@@ -187,19 +189,15 @@ async function processBatch(batch, settings, signal) {
     throw new Error(data.error?.message || `HTTP ${res.status}`);
   }
 
-  const { results, missing } = parseReply(data.choices?.[0]?.message?.content, items.map((i) => i.id));
-  const enr = await get("enrichments", {});
+  const { results: byId } = parseReply(data.choices?.[0]?.message?.content, items.map((i) => i.id));
   const now = Date.now();
+  const results = {};
+  const missing = [];
   for (const it of items) {
-    if (it.id in results) {
-      enr[it.url] = { ...results[it.id], model: data.model || settings.model, enrichedAt: now };
-    } else {
-      enr[it.url] = { attempts: (enr[it.url]?.attempts || 0) + 1, lastError: "Missing from model reply" };
-    }
+    if (it.id in byId) results[it.url] = { ...byId[it.id], model: data.model || settings.model, enrichedAt: now };
+    else missing.push(it.url);
   }
-  await set("enrichments", enr);
-  await patchState({ lastError: missing.length ? "Some items were missing from the model reply" : "" });
-  return true;
+  return { results, missing };
 }
 
 let running = false;
@@ -222,14 +220,28 @@ async function runEnrichment() {
       const pending = (await loadItems()).filter((i) => !i.description && i.attempts < MAX_ATTEMPTS);
       if (!pending.length) break;
       await patchState({ lockUntil: Date.now() + LOCK_MS, lastRunAt: Date.now() });
-      let ok;
-      try {
-        ok = await processBatch(pending.slice(0, BATCH_SIZE), settings, runCtl.signal);
-      } catch (e) {
-        if (!runCtl.signal.aborted) await patchState({ lastError: e.message });
+      const batches = [];
+      for (let i = 0; i < CONCURRENCY && i * BATCH_SIZE < pending.length; i++) {
+        batches.push(pending.slice(i * BATCH_SIZE, (i + 1) * BATCH_SIZE));
+      }
+      const settled = await Promise.allSettled(batches.map((b) => processBatch(b, settings, runCtl.signal)));
+
+      // One write per round, so parallel batches can't overwrite each other.
+      const done = settled.filter((s) => s.status === "fulfilled").map((s) => s.value);
+      const enr = await get("enrichments", {});
+      for (const { results, missing } of done) {
+        Object.assign(enr, results);
+        for (const url of missing) enr[url] = { attempts: (enr[url]?.attempts || 0) + 1, lastError: "Missing from model reply" };
+      }
+      if (done.length) await set("enrichments", enr);
+
+      const failures = settled.filter((s) => s.status === "rejected").map((s) => s.reason);
+      if (failures.length) {
+        const other = failures.find((e) => !e.rateLimited);
+        if (other && !runCtl.signal.aborted && !failures.some((e) => e.rateLimited)) await patchState({ lastError: other.message });
         break;
       }
-      if (!ok) break;
+      await patchState({ lastError: done.some((d) => d.missing.length) ? "Some items were missing from the model reply" : "" });
       await sleep(1000);
     }
   } finally {
