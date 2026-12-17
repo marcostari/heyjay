@@ -234,7 +234,7 @@
     input.spellcheck = false;
     input.autocomplete = "off";
     const gear = el("button", "bs-icon");
-    gear.title = "Settings (⌘,)";
+    gear.title = navigator.userAgent.includes("Mac") ? "Settings (⌘,)" : "Settings (Ctrl+,)";
     gear.append(gearIcon());
     const mark = el("button", "bs-icon");
     mark.title = "Add bookmark";
