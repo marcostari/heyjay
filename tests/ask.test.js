@@ -15,6 +15,12 @@ test("buildAskMessages puts the catalog in the system message and only the quest
   assert.deepEqual(user, { role: "user", content: "which db?" });
 });
 
+test("without web the prompt asks for no suggestions", () => {
+  const [sys] = buildAskMessages(items, "q", false);
+  assert.ok(!/suggest|web/i.test(sys.content));
+  assert.ok(/suggestions/.test(buildAskMessages(items, "q", true)[0].content));
+});
+
 const parse = (obj, count = 5, urls = []) => parseAskReply(JSON.stringify(obj), count, urls);
 
 test("matches: invalid, out-of-range and duplicate ids are dropped", () => {

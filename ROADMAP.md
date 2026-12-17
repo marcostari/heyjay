@@ -4,7 +4,7 @@ Features first, one at a time, each specced, built and committed before the next
 
 ## 1. Features
 
-- [ ] **Local models.** Let the user point descriptions, Ask and folder picks at a local server such as Ollama instead of OpenRouter. Decide: which features keep working without web search, and how settings switch provider.
+- [x] **Local models.** Let the user point descriptions, Ask and folder picks at a local server such as Ollama instead of OpenRouter. Decide: which features keep working without web search, and how settings switch provider.
 - [ ] **Tidying.** Find duplicate bookmarks (same page under different URLs), dead links (pages that no longer load), and suggest a folder for each bookmark in Inbox using the existing folder pick. Decide: where it lives (settings page or a panel action) and how fixes are confirmed.
 - [ ] **Chromium browsers.** Load and test in Edge, Brave, Arc, Opera and Vivaldi; fix what breaks (the `_favicon` endpoint may be missing in some, and needs a fallback). Firefox only if people ask for it; Safari skipped.
 - [ ] **Search by meaning (maybe).** Embed each bookmark's title, description, tags and uses once (an OpenRouter embeddings model), store the vectors locally, and blend similarity with the keyword ranking so "store files cheaply" finds S3-like tools with no shared words. Decide: model and cost per 1,000 bookmarks, when to re-embed, how to blend scores.

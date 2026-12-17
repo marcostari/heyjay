@@ -1,11 +1,12 @@
 // Live check of description quality: describes a random sample from a Chrome bookmarks export
 // with the extension's own prompt and parser, prints the results and cost, then runs searches.
-// Usage: node scripts/try-enrich.mjs <bookmarks.html> [--sample 20] [--model id] [--query "vector db"]...
-// Reads OPENROUTER_API_KEY from .env. Writes nothing.
+// Usage: node scripts/try-enrich.mjs <bookmarks.html> [--sample 20] [--model id] [--url http://localhost:11434/v1] [--query "vector db"]...
+// OpenRouter reads OPENROUTER_API_KEY from .env; with --url (a local server) no key is needed and --model is the local model id. Writes nothing.
 import fs from "node:fs";
 import { parseArgs } from "node:util";
 import { decode, extractPage } from "../lib/extract.js";
-import { buildMessages, parseReply } from "../lib/enrich.js";
+import { buildMessages, parseReply, SCHEMA } from "../lib/enrich.js";
+import { chat } from "../lib/llm.js";
 import { search } from "../lib/search.js";
 import { DEFAULT_SETTINGS } from "../lib/store.js";
 
@@ -13,19 +14,30 @@ const { values: opt, positionals } = parseArgs({
   allowPositionals: true,
   options: {
     sample: { type: "string", default: "20" },
-    model: { type: "string", default: DEFAULT_SETTINGS.model },
+    model: { type: "string" },
+    url: { type: "string" },
     query: { type: "string", multiple: true, default: ["vector db", "scrape a website", "send transactional email"] },
   },
 });
 if (!positionals[0]) {
-  console.error('Usage: node scripts/try-enrich.mjs <bookmarks.html> [--sample 20] [--model id] [--query "..."]');
+  console.error('Usage: node scripts/try-enrich.mjs <bookmarks.html> [--sample 20] [--model id] [--url base] [--query "..."]');
   process.exit(1);
 }
 
 const env = fs.existsSync(new URL("../.env", import.meta.url)) ? fs.readFileSync(new URL("../.env", import.meta.url), "utf8") : "";
 const key = env.match(/^OPENROUTER_API_KEY=(.*)$/m)?.[1].trim();
-if (!key) {
+if (!key && !opt.url) {
   console.error("Set OPENROUTER_API_KEY in .env (see .env.example).");
+  process.exit(1);
+}
+
+// The same settings the extension would hold.
+const settings = opt.url
+  ? { provider: "local", localUrl: opt.url, localModel: opt.model }
+  : { provider: "openrouter", apiKey: key, model: opt.model || DEFAULT_SETTINGS.model };
+const model = opt.url ? opt.model : settings.model;
+if (!model) {
+  console.error("--model is required with --url.");
   process.exit(1);
 }
 
@@ -61,27 +73,23 @@ async function fetchPage(url) {
 
 const items = parseExport(fs.readFileSync(positionals[0], "utf8"));
 const sample = [...items].sort(() => Math.random() - 0.5).slice(0, Number(opt.sample));
-console.log(`${items.length} bookmarks, describing ${sample.length} with ${opt.model}\n`);
+console.log(`${items.length} bookmarks, describing ${sample.length} with ${model}\n`);
 
+let tokens = 0;
 let cost = 0;
 const t0 = Date.now();
 for (let i = 0; i < sample.length; i += 10) {
   const batch = sample.slice(i, i + 10);
   const pages = await Promise.all(batch.map((b) => fetchPage(b.url)));
   const req = batch.map((b, j) => ({ id: String(j + 1), url: b.url, title: b.title, path: b.path, page: pages[j] }));
-  const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
-    method: "POST",
-    headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json", "X-Title": "Bookmark Spotlight" },
-    body: JSON.stringify({ model: opt.model, messages: buildMessages(req), response_format: { type: "json_object" },
-                           temperature: 0.2, usage: { include: true } }),
-  });
-  const data = await res.json().catch(() => ({}));
+  const { res, data, text } = await chat(settings, { messages: buildMessages(req), schema: SCHEMA });
   if (!res.ok || data.error) {
-    console.error(`OpenRouter error (HTTP ${res.status}): ${data.error?.message || "unknown"}`);
+    console.error(`Model error (HTTP ${res.status}): ${data.error?.message || "unknown"}`);
     process.exit(1);
   }
+  tokens += data.usage?.total_tokens || 0;
   cost += data.usage?.cost || 0;
-  const { results, missing } = parseReply(data.choices?.[0]?.message?.content, req.map((r) => r.id));
+  const { results, missing } = parseReply(text, req.map((r) => r.id));
   req.forEach((r, j) => Object.assign(batch[j], results[r.id]));
   for (const b of batch) {
     console.log(`${b.title}  (${b.path.join(" / ")})`);
@@ -89,7 +97,7 @@ for (let i = 0; i < sample.length; i += 10) {
   }
   if (missing.length) console.log(`  ${missing.length} missing from this batch`);
 }
-console.log(`\n${((Date.now() - t0) / 1000).toFixed(1)}s, cost $${cost.toFixed(5)}`);
+console.log(`\n${((Date.now() - t0) / 1000).toFixed(1)}s, ${tokens} tokens${cost ? `, cost $${cost.toFixed(5)}` : ""}`);
 
 for (const q of opt.query) {
   console.log(`\n"${q}": ${search(items, q).slice(0, 8).map((r) => r.title).join(", ") || "(none)"}`);

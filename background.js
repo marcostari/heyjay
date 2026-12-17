@@ -1,12 +1,12 @@
 import { flatten, folders } from "./lib/bookmarks.js";
 import { get, set, getSettings, patchState } from "./lib/store.js";
 import { extractPage } from "./lib/extract.js";
-import { buildMessages, parseReply } from "./lib/enrich.js";
+import { buildMessages, parseReply, SCHEMA as ENRICH_SCHEMA } from "./lib/enrich.js";
+import { chat, ready, target } from "./lib/llm.js";
 import { buildAskMessages, parseAskReply } from "./lib/ask.js";
-import { buildFileMessages, parseFileReply } from "./lib/file.js";
+import { buildFileMessages, parseFileReply, SCHEMA as FILE_SCHEMA } from "./lib/file.js";
 import { search, warm } from "./lib/search.js";
 
-const API_URL = "https://openrouter.ai/api/v1/chat/completions";
 const MAX_ATTEMPTS = 3;
 const BATCH_SIZE = 10;
 const CONCURRENCY = 10;
@@ -67,11 +67,13 @@ async function status() {
   const items = await loadItems();
   const state = await get("state", {});
   const settings = await getSettings();
+  const web = !target(settings).local;
   return {
     total: items.length,
     done: items.filter((i) => i.description).length,
     failed: items.filter((i) => !i.description && i.attempts >= MAX_ATTEMPTS).length,
-    hasKey: !!settings.apiKey,
+    ready: ready(settings),
+    askTokens: Math.ceil(buildAskMessages(items, "", web)[0].content.length / 4),
     pausedUntil: state.pausedUntil || 0,
     lastError: state.lastError || "",
     running: (state.lockUntil || 0) > Date.now(),
@@ -81,28 +83,14 @@ async function status() {
 
 async function ask(q, seq) {
   const settings = await getSettings();
-  if (!settings.apiKey) return { seq, error: "Add an OpenRouter API key in Settings to ask questions." };
+  if (!ready(settings)) return { seq, error: "Set up AI in Settings to ask questions." };
   const items = await getIndex();
-  const res = await fetch(API_URL, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${settings.apiKey}`,
-      "Content-Type": "application/json",
-      "X-Title": "Bookmark Spotlight",
-    },
-    body: JSON.stringify({
-      model: settings.model,
-      messages: buildAskMessages(items, q),
-      plugins: [{ id: "web", engine: "exa", max_results: 5 }],
-      response_format: { type: "json_object" },
-      temperature: 0.2,
-    }),
-  });
-  const data = await res.json().catch(() => ({}));
+  const web = !target(settings).local;
+  const { res, data, text } = await chat(settings, { messages: buildAskMessages(items, q, web), web });
   if (res.status === 429) return { seq, error: "Rate limited, try again in a minute." };
   if (!res.ok || data.error) return { seq, error: data.error?.message || `HTTP ${res.status}` };
   const { answer, matches, suggestions } = parseAskReply(
-    data.choices?.[0]?.message?.content,
+    text,
     items.length,
     items.map((i) => i.url)
   );
@@ -143,30 +131,16 @@ async function bookmarkState(url) {
 
 async function suggestFolder(page) {
   const settings = await getSettings();
-  if (!settings.apiKey) return { error: "no key" };
+  if (!ready(settings)) return { error: "no key" };
   const list = folders(await chrome.bookmarks.getTree());
   const samples = {};
   for (const i of await getIndex()) {
     const titles = (samples[i.parentId] ??= []);
     if (titles.length < 5) titles.push(i.title);
   }
-  const res = await fetch(API_URL, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${settings.apiKey}`,
-      "Content-Type": "application/json",
-      "X-Title": "Bookmark Spotlight",
-    },
-    body: JSON.stringify({
-      model: settings.model,
-      messages: buildFileMessages(list, samples, page),
-      response_format: { type: "json_object" },
-      temperature: 0.2,
-    }),
-  });
-  const data = await res.json().catch(() => ({}));
+  const { res, data, text } = await chat(settings, { messages: buildFileMessages(list, samples, page), schema: FILE_SCHEMA });
   if (!res.ok || data.error) return { error: data.error?.message || `HTTP ${res.status}` };
-  const { folderIndex, enrichment } = parseFileReply(data.choices?.[0]?.message?.content, list.length);
+  const { folderIndex, enrichment } = parseFileReply(text, list.length);
   if (folderIndex == null) return { error: "No folder in reply" };
   return { folderId: list[folderIndex].id, enrichment };
 }
@@ -175,7 +149,7 @@ async function saveBookmark({ id, url, title, parentId, newFolder, enrichment })
   if (enrichment) {
     // Saved first, so the enrichment loop doesn't see the new bookmark as pending.
     const enr = await get("enrichments", {});
-    enr[url] = { ...enrichment, model: (await getSettings()).model, enrichedAt: Date.now() };
+    enr[url] = { ...enrichment, model: target(await getSettings()).model, enrichedAt: Date.now() };
     await set("enrichments", enr);
   }
   if (newFolder) parentId = (await chrome.bookmarks.create({ parentId: newFolder.parentId, title: newFolder.title })).id;
@@ -199,7 +173,7 @@ async function removeBookmark({ id, removeFolder }) {
 }
 
 chrome.runtime.onMessage.addListener((msg, sender, respond) => {
-  const reply = (p) => p.then(respond, (e) => respond({ error: String(e) }));
+  const reply = (p) => p.then(respond, (e) => respond({ error: e?.message || String(e) }));
   switch (msg.type) {
     case "search":
       reply(getIndex().then((items) => ({ seq: msg.seq, results: search(items, msg.q) })));
@@ -302,37 +276,22 @@ async function processBatch(batch, settings, signal) {
   const pages = await Promise.all(batch.map((b) => fetchPage(b.url, signal)));
   const items = batch.map((b, i) => ({ id: String(i + 1), url: b.url, title: b.title, path: b.path, page: pages[i] }));
 
-  const res = await fetch(API_URL, {
-    signal,
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${settings.apiKey}`,
-      "Content-Type": "application/json",
-      "X-Title": "Bookmark Spotlight",
-    },
-    body: JSON.stringify({
-      model: settings.model,
-      messages: buildMessages(items),
-      response_format: { type: "json_object" },
-      temperature: 0.2,
-    }),
-  });
+  const { res, data, text } = await chat(settings, { messages: buildMessages(items), schema: ENRICH_SCHEMA }, signal);
   if (res.status === 429) {
     await patchState({ pausedUntil: resetTime(res), lastError: "Rate limited" });
     throw Object.assign(new Error("Rate limited"), { rateLimited: true });
   }
-  const data = await res.json().catch(() => ({}));
   signal.throwIfAborted(); // a stop while reading the reply is a stop, not a failed batch
   if (!res.ok || data.error) {
     throw new Error(data.error?.message || `HTTP ${res.status}`);
   }
 
-  const { results: byId } = parseReply(data.choices?.[0]?.message?.content, items.map((i) => i.id));
+  const { results: byId } = parseReply(text, items.map((i) => i.id));
   const now = Date.now();
   const results = {};
   const missing = [];
   for (const it of items) {
-    if (it.id in byId) results[it.url] = { ...byId[it.id], model: data.model || settings.model, enrichedAt: now };
+    if (it.id in byId) results[it.url] = { ...byId[it.id], model: data.model || target(settings).model, enrichedAt: now };
     else missing.push(it.url);
   }
   return { results, missing };
@@ -350,16 +309,18 @@ async function runEnrichment() {
     return;
   }
   runCtl = new AbortController();
+  // A slow local model can outlast the lock, and Chrome may stop an idle worker mid-request: renew the lock and touch an API.
+  const beat = setInterval(() => patchState({ lockUntil: Date.now() + LOCK_MS }), 20_000);
   try {
     while (true) {
       const settings = await getSettings();
       const { pausedUntil = 0, stopped } = await get("state", {});
-      if (!settings.apiKey || pausedUntil > Date.now() || stopped) break;
+      if (!ready(settings) || pausedUntil > Date.now() || stopped) break;
       const pending = (await loadItems()).filter((i) => !i.description && i.attempts < MAX_ATTEMPTS);
       if (!pending.length) break;
       await patchState({ lockUntil: Date.now() + LOCK_MS, lastRunAt: Date.now() });
       const batches = [];
-      for (let i = 0; i < CONCURRENCY && i * BATCH_SIZE < pending.length; i++) {
+      for (let i = 0; i < (target(settings).local ? 1 : CONCURRENCY) && i * BATCH_SIZE < pending.length; i++) {
         batches.push(pending.slice(i * BATCH_SIZE, (i + 1) * BATCH_SIZE));
       }
       const settled = await Promise.allSettled(batches.map((b) => processBatch(b, settings, runCtl.signal)));
@@ -383,6 +344,7 @@ async function runEnrichment() {
       await sleep(1000);
     }
   } finally {
+    clearInterval(beat);
     await patchState({ lockUntil: 0 });
     runCtl = null;
     running = false;
