@@ -142,12 +142,25 @@ async function suggestFolder(page) {
   return { folderId: list[folderIndex].id, enrichment };
 }
 
+// Read-modify-writes of enrichments run one at a time, so concurrent saves can't overwrite each other.
+let enrQueue = Promise.resolve();
+function updateEnrichments(change) {
+  const next = enrQueue.then(async () => {
+    const enr = await get("enrichments", {});
+    change(enr);
+    await set("enrichments", enr);
+  });
+  enrQueue = next.catch(() => {});
+  return next;
+}
+
 async function saveBookmark({ id, url, title, parentId, newFolder, enrichment }) {
   if (enrichment) {
     // Saved first, so the enrichment loop doesn't see the new bookmark as pending.
-    const enr = await get("enrichments", {});
-    enr[url] = { ...enrichment, model: (await getSettings()).model, enrichedAt: Date.now() };
-    await set("enrichments", enr);
+    const { model } = await getSettings();
+    await updateEnrichments((enr) => {
+      enr[url] = { ...enrichment, model, enrichedAt: Date.now() };
+    });
   }
   if (newFolder) parentId = (await chrome.bookmarks.create({ parentId: newFolder.parentId, title: newFolder.title })).id;
   if (id) {
@@ -229,9 +242,9 @@ chrome.commands.onCommand.addListener(async (command) => {
 // ---- enrichment ----
 
 async function retryFailed() {
-  const enr = await get("enrichments", {});
-  for (const url in enr) if (!enr[url].description) delete enr[url];
-  await set("enrichments", enr);
+  await updateEnrichments((enr) => {
+    for (const url in enr) if (!enr[url].description) delete enr[url];
+  });
   await patchState({ pausedUntil: 0, lastError: "", stopped: false });
 }
 
@@ -319,16 +332,15 @@ async function runEnrichment() {
       for (let i = 0; i < CONCURRENCY && i * BATCH_SIZE < pending.length; i++) {
         batches.push(pending.slice(i * BATCH_SIZE, (i + 1) * BATCH_SIZE));
       }
-      const settled = await Promise.allSettled(batches.map((b) => processBatch(b, settings, runCtl.signal)));
-
-      // One write per round, so parallel batches can't overwrite each other.
+      const settled = await Promise.allSettled(batches.map(async (b) => {
+        const r = await processBatch(b, settings, runCtl.signal);
+        await updateEnrichments((enr) => {
+          Object.assign(enr, r.results);
+          for (const url of r.missing) enr[url] = { attempts: (enr[url]?.attempts || 0) + 1, lastError: "Missing from model reply" };
+        });
+        return r;
+      }));
       const done = settled.filter((s) => s.status === "fulfilled").map((s) => s.value);
-      const enr = await get("enrichments", {});
-      for (const { results, missing } of done) {
-        Object.assign(enr, results);
-        for (const url of missing) enr[url] = { attempts: (enr[url]?.attempts || 0) + 1, lastError: "Missing from model reply" };
-      }
-      if (done.length) await set("enrichments", enr);
 
       const failures = settled.filter((s) => s.status === "rejected").map((s) => s.reason);
       if (failures.length) {

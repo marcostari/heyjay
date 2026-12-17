@@ -20,16 +20,35 @@ function setBusy(busy) {
   $("describeLabel").textContent = busy ? "Describing…" : "Describe now";
 }
 
+// Count and bar glide to the new done over 600 ms instead of jumping by a batch.
+let shown = null, frame = 0, rest = "";
+function showDone(n) {
+  shown = n;
+  $("progressText").textContent = `${Math.round(n)}${rest}`;
+  $("bar").value = n;
+}
+function animateTo(target) {
+  cancelAnimationFrame(frame);
+  if (shown === null || target < shown) return showDone(target);
+  if (target === shown) return showDone(shown);
+  const from = shown, t0 = performance.now();
+  const step = (now) => {
+    const k = Math.min((now - t0) / 600, 1);
+    showDone(from + (target - from) * (1 - (1 - k) ** 3));
+    if (k < 1) frame = requestAnimationFrame(step);
+  };
+  frame = requestAnimationFrame(step);
+}
+
 async function refresh() {
   const st = await send("status");
   setBusy(st.running || Date.now() < busyUntil);
   $("stop").hidden = !st.running;
-  let text = `${st.done} of ${st.total} described`;
-  if (st.failed) text += `, ${st.failed} failed`;
-  if (st.stopped && !st.running) text += " · stopped";
-  $("progressText").textContent = text;
+  rest = ` of ${st.total} described`;
+  if (st.failed) rest += `, ${st.failed} failed`;
+  if (st.stopped && !st.running) rest += " · stopped";
   $("bar").max = st.total || 1;
-  $("bar").value = st.done;
+  animateTo(st.done);
   const paused = st.pausedUntil > Date.now() ? `Paused until ${new Date(st.pausedUntil).toLocaleTimeString()}. ` : "";
   $("error").textContent = paused + (st.hasKey ? st.lastError : "Add an API key to start describing bookmarks.");
 }
@@ -67,7 +86,9 @@ $("clearAsk").addEventListener("click", async () => {
   await chrome.storage.local.remove("askHistory");
 });
 chrome.storage.onChanged.addListener((changes, area) => {
-  if (area === "local" && changes.askHistory) showAsk();
+  if (area !== "local") return;
+  if (changes.askHistory) showAsk();
+  if (changes.enrichments || changes.state) refresh();
 });
 
 showShortcut();
