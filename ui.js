@@ -36,6 +36,7 @@
 .bs-list:not(:empty){padding:6px 0;border-top:1px solid rgba(0,0,0,.1)}
 .bs-row{display:flex;align-items:center;gap:12px;box-sizing:border-box;height:52px;margin:0 8px;padding:0 10px;border-radius:8px;cursor:default}
 .bs-row img{width:24px;height:24px;flex:none;border-radius:4px}
+.bs-row svg{width:22px;height:22px;flex:none;padding:1px;fill:none;stroke:currentColor;stroke-width:1.5;opacity:.55}
 .bs-main{flex:1;min-width:0}
 .bs-line{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .bs-title{font-weight:500}
@@ -70,20 +71,28 @@
     return e;
   }
 
-  // Built with DOM calls, not innerHTML, so pages with Trusted Types don't block it.
-  function gearIcon() {
+  // Line icons, built with DOM calls, not innerHTML, so pages with Trusted Types don't block them.
+  function svgIcon(shapes) {
     const ns = "http://www.w3.org/2000/svg";
     const svg = document.createElementNS(ns, "svg");
     svg.setAttribute("viewBox", "0 0 24 24");
-    const path = document.createElementNS(ns, "path");
-    path.setAttribute("d", "M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z");
-    const circle = document.createElementNS(ns, "circle");
-    circle.setAttribute("cx", "12");
-    circle.setAttribute("cy", "12");
-    circle.setAttribute("r", "3");
-    svg.append(path, circle);
+    for (const [tag, attrs] of shapes) {
+      const shape = document.createElementNS(ns, tag);
+      for (const k in attrs) shape.setAttribute(k, attrs[k]);
+      svg.append(shape);
+    }
     return svg;
   }
+  const gearIcon = () => svgIcon([
+    ["path", { d: "M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" }],
+    ["circle", { cx: 12, cy: 12, r: 3 }],
+  ]);
+  // Suggestions are sites Chrome has no favicon for.
+  const globeIcon = () => svgIcon([
+    ["circle", { cx: 12, cy: 12, r: 10 }],
+    ["path", { d: "M2 12h20" }],
+    ["path", { d: "M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" }],
+  ]);
 
   // Mouse drag scrolls the row sideways; a drag past a few pixels doesn't count as a click on a pill.
   function dragToScroll(row) {
@@ -171,10 +180,12 @@
       onClose();
     }
 
-    function makeRow(r, second, folder) {
+    function makeRow(r, second, folder, icon) {
       const row = el("div", "bs-row");
-      const icon = el("img");
-      icon.src = faviconUrl(r.url);
+      if (!icon) {
+        icon = el("img");
+        icon.src = faviconUrl(r.url);
+      }
       const main = el("div", "bs-main");
       const line = el("div", "bs-line");
       line.append(el("span", "bs-title", r.title), el("span", "bs-domain", r.domain));
@@ -195,7 +206,7 @@
       const nodes = results.map((r) => makeRow(r, r.reason || r.description, r.path[r.path.length - 1]));
       if (suggestions.length) {
         nodes.push(el("div", "bs-section", "Suggestions"));
-        for (const s of suggestions) nodes.push(makeRow({ url: s.url, title: s.name, domain: s.domain }, s.reason));
+        for (const s of suggestions) nodes.push(makeRow({ url: s.url, title: s.name, domain: s.domain }, s.reason, "", globeIcon()));
       }
       list.replaceChildren(...nodes);
       sel = 0;
