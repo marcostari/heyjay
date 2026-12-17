@@ -4,19 +4,13 @@ const $ = (id) => document.getElementById(id);
 const send = (type) => chrome.runtime.sendMessage({ type });
 
 const s = await getSettings();
-const fields = ["provider", "apiKey", "model", "localUrl", "localModel"];
-for (const id of fields) $(id).value = s[id];
+$("apiKey").value = s.apiKey;
+$("model").value = s.model;
 
 async function save() {
-  const v = Object.fromEntries(fields.map((id) => [id, $(id).value.trim()]));
-  await set("settings", { ...(await getSettings()), ...v, model: v.model || DEFAULT_SETTINGS.model, localUrl: v.localUrl.replace(/\/+$/, "") || DEFAULT_SETTINGS.localUrl });
+  await set("settings", { ...(await getSettings()), apiKey: $("apiKey").value.trim(), model: $("model").value.trim() || DEFAULT_SETTINGS.model });
 }
-function showProvider() {
-  for (const row of document.querySelectorAll("[data-for]")) row.hidden = row.dataset.for !== $("provider").value;
-}
-for (const id of fields) $(id).addEventListener("change", save);
-$("provider").addEventListener("change", () => { showProvider(); save().then(refresh); });
-showProvider();
+for (const id of ["apiKey", "model"]) $(id).addEventListener("change", save);
 
 // Busy right after a click too, before the worker has taken its lock.
 let busyUntil = 0;
@@ -37,9 +31,7 @@ async function refresh() {
   $("bar").max = st.total || 1;
   $("bar").value = st.done;
   const paused = st.pausedUntil > Date.now() ? `Paused until ${new Date(st.pausedUntil).toLocaleTimeString()}. ` : "";
-  const k = [8, 16, 32, 64, 128, 256].find((k) => k * 1024 >= st.askTokens + 4096) || 256;
-  $("context").textContent = `Ask sends all your ${st.total.toLocaleString()} bookmarks to the model, about ${st.askTokens.toLocaleString()} tokens. Set the context length to at least ${k}K in Ollama or LM Studio.`;
-  $("error").textContent = paused + (st.ready ? st.lastError : "Set up AI above to start describing bookmarks.");
+  $("error").textContent = paused + (st.hasKey ? st.lastError : "Add an API key to start describing bookmarks.");
 }
 
 $("describe").addEventListener("click", async () => {
@@ -60,44 +52,6 @@ $("redo").addEventListener("click", async () => {
   refresh();
 });
 
-// Suggestions under a text field: a click fills the field and saves it. The one matching the field is highlighted.
-function pill(text, value, input) {
-  const b = document.createElement("button");
-  b.className = "pill";
-  b.textContent = text;
-  b.dataset.value = value;
-  b.addEventListener("click", () => {
-    input.value = value;
-    input.dispatchEvent(new Event("change"));
-    markPills();
-  });
-  return b;
-}
-function markPills() {
-  for (const b of document.querySelectorAll(".pill")) b.classList.toggle("on", b.dataset.value === $(b.parentNode.dataset.input).value.trim());
-}
-for (const id of ["localUrl", "localModel"]) $(id).addEventListener("input", markPills);
-
-$("urlPills").append(
-  pill("Ollama", "http://localhost:11434/v1", $("localUrl")),
-  pill("LM Studio", "http://localhost:1234/v1", $("localUrl"))
-);
-
-// A new server URL replaces the model, which belongs to the old server.
-async function loadLocalModels(urlChanged) {
-  $("modelPills").replaceChildren();
-  try {
-    const { data } = await (await fetch(`${$("localUrl").value.trim()}/models`)).json();
-    if ((urlChanged === true || !$("localModel").value) && data.length) {
-      $("localModel").value = data[0].id;
-      await save();
-    }
-    for (const m of data) $("modelPills").append(pill(m.id, m.id, $("localModel")));
-  } catch {}
-  markPills();
-}
-$("localUrl").addEventListener("change", () => loadLocalModels(true));
-
 async function showShortcut() {
   const cmd = (await chrome.commands.getAll()).find((c) => c.name === "open-launcher");
   $("shortcut").textContent = cmd?.shortcut || "Not set";
@@ -116,7 +70,6 @@ chrome.storage.onChanged.addListener((changes, area) => {
   if (area === "local" && changes.askHistory) showAsk();
 });
 
-loadLocalModels();
 showShortcut();
 showAsk();
 

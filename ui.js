@@ -133,7 +133,7 @@
   .bs-row.bs-sel{background:#0a84ff}
 }`;
 
-  // Shown while Ask waits. The web ones only fit when the model searches the web (OpenRouter).
+  // Shown while Ask waits.
   const STATUS_WORDS = [
     "Rummaging through bookmarks…", "Dusting off old tabs…", "Untangling folders…", "Connecting the dots…",
     "Following the breadcrumbs…", "Shaking the link tree…", "Sniffing out good links…", "Digging through the archives…",
@@ -143,16 +143,9 @@
     "Chasing a hunch…", "Turning over every stone…", "Lining up the ducks…", "Brewing a fresh pot of answers…",
     "Dancing with the data…", "Peeking into the drawers…", "Cracking knuckles…", "Pulling on loose threads…",
     "Doing the math…", "Putting on the thinking cap…", "Rolling up the sleeves…", "Whistling while it works…",
-  ];
-  const WEB_STATUS_WORDS = [
     "Asking around the web…", "Flipping through the web…", "Herding browser tabs…", "Consulting the hive mind…",
     "Surfing a few waves…", "Knocking on some doors…", "Tiptoeing through the internet…", "Casting a wide net…",
     "Following the links…", "Scanning the horizon…",
-  ];
-  const LOCAL_STATUS_WORDS = [
-    "Waking up the model…", "Reading every bookmark…", "Thinking it over…", "Spinning up the fans…",
-    "Keeping it all on this Mac…", "Warming up the silicon…", "Letting the GPU stretch its legs…", "Doing it the homemade way…",
-    "Chewing on your bookmarks…", "Working offline…",
   ];
 
   const faviconUrl = (url) =>
@@ -382,7 +375,6 @@
       });
     }
 
-    let local = false; // set from the settings on mount
     function ask() {
       const mine = ++seq;
       stopStatus();
@@ -390,7 +382,7 @@
       let word = "";
       const tick = () => {
         if (mine !== seq) return stopStatus();
-        const next = [...STATUS_WORDS, ...(local ? LOCAL_STATUS_WORDS : WEB_STATUS_WORDS)].filter((w) => w !== word);
+        const next = STATUS_WORDS.filter((w) => w !== word);
         word = next[Math.floor(Math.random() * next.length)];
         answer.replaceChildren(el("span", "bs-spin"), word);
       };
@@ -859,7 +851,6 @@
     input.focus();
     query();
     loadHistory();
-    chrome.storage.local.get("settings").then((o) => { local = o.settings?.provider === "local"; });
   }
 
   globalThis.BookmarkSpotlightUI = { mount };

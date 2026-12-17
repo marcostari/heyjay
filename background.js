@@ -2,7 +2,7 @@ import { flatten, folders } from "./lib/bookmarks.js";
 import { get, set, getSettings, patchState } from "./lib/store.js";
 import { extractPage } from "./lib/extract.js";
 import { buildMessages, parseReply, SCHEMA as ENRICH_SCHEMA } from "./lib/enrich.js";
-import { chat, ready, target } from "./lib/llm.js";
+import { chat } from "./lib/llm.js";
 import { buildAskMessages, parseAskReply } from "./lib/ask.js";
 import { buildFileMessages, parseFileReply, SCHEMA as FILE_SCHEMA } from "./lib/file.js";
 import { search, warm } from "./lib/search.js";
@@ -67,13 +67,11 @@ async function status() {
   const items = await loadItems();
   const state = await get("state", {});
   const settings = await getSettings();
-  const web = !target(settings).local;
   return {
     total: items.length,
     done: items.filter((i) => i.description).length,
     failed: items.filter((i) => !i.description && i.attempts >= MAX_ATTEMPTS).length,
-    ready: ready(settings),
-    askTokens: Math.ceil(buildAskMessages(items, "", web)[0].content.length / 4),
+    hasKey: !!settings.apiKey,
     pausedUntil: state.pausedUntil || 0,
     lastError: state.lastError || "",
     running: (state.lockUntil || 0) > Date.now(),
@@ -83,10 +81,9 @@ async function status() {
 
 async function ask(q, seq) {
   const settings = await getSettings();
-  if (!ready(settings)) return { seq, error: "Set up AI in Settings to ask questions." };
+  if (!settings.apiKey) return { seq, error: "Add an OpenRouter API key in Settings to ask questions." };
   const items = await getIndex();
-  const web = !target(settings).local;
-  const { res, data, text } = await chat(settings, { messages: buildAskMessages(items, q, web), web });
+  const { res, data, text } = await chat(settings, { messages: buildAskMessages(items, q), web: true });
   if (res.status === 429) return { seq, error: "Rate limited, try again in a minute." };
   if (!res.ok || data.error) return { seq, error: data.error?.message || `HTTP ${res.status}` };
   const { answer, matches, suggestions } = parseAskReply(
@@ -131,7 +128,7 @@ async function bookmarkState(url) {
 
 async function suggestFolder(page) {
   const settings = await getSettings();
-  if (!ready(settings)) return { error: "no key" };
+  if (!settings.apiKey) return { error: "no key" };
   const list = folders(await chrome.bookmarks.getTree());
   const samples = {};
   for (const i of await getIndex()) {
@@ -149,7 +146,7 @@ async function saveBookmark({ id, url, title, parentId, newFolder, enrichment })
   if (enrichment) {
     // Saved first, so the enrichment loop doesn't see the new bookmark as pending.
     const enr = await get("enrichments", {});
-    enr[url] = { ...enrichment, model: target(await getSettings()).model, enrichedAt: Date.now() };
+    enr[url] = { ...enrichment, model: (await getSettings()).model, enrichedAt: Date.now() };
     await set("enrichments", enr);
   }
   if (newFolder) parentId = (await chrome.bookmarks.create({ parentId: newFolder.parentId, title: newFolder.title })).id;
@@ -291,7 +288,7 @@ async function processBatch(batch, settings, signal) {
   const results = {};
   const missing = [];
   for (const it of items) {
-    if (it.id in byId) results[it.url] = { ...byId[it.id], model: data.model || target(settings).model, enrichedAt: now };
+    if (it.id in byId) results[it.url] = { ...byId[it.id], model: data.model || settings.model, enrichedAt: now };
     else missing.push(it.url);
   }
   return { results, missing };
@@ -309,18 +306,16 @@ async function runEnrichment() {
     return;
   }
   runCtl = new AbortController();
-  // A slow local model can outlast the lock, and Chrome may stop an idle worker mid-request: renew the lock and touch an API.
-  const beat = setInterval(() => patchState({ lockUntil: Date.now() + LOCK_MS }), 20_000);
   try {
     while (true) {
       const settings = await getSettings();
       const { pausedUntil = 0, stopped } = await get("state", {});
-      if (!ready(settings) || pausedUntil > Date.now() || stopped) break;
+      if (!settings.apiKey || pausedUntil > Date.now() || stopped) break;
       const pending = (await loadItems()).filter((i) => !i.description && i.attempts < MAX_ATTEMPTS);
       if (!pending.length) break;
       await patchState({ lockUntil: Date.now() + LOCK_MS, lastRunAt: Date.now() });
       const batches = [];
-      for (let i = 0; i < (target(settings).local ? 1 : CONCURRENCY) && i * BATCH_SIZE < pending.length; i++) {
+      for (let i = 0; i < CONCURRENCY && i * BATCH_SIZE < pending.length; i++) {
         batches.push(pending.slice(i * BATCH_SIZE, (i + 1) * BATCH_SIZE));
       }
       const settled = await Promise.allSettled(batches.map((b) => processBatch(b, settings, runCtl.signal)));
@@ -344,7 +339,6 @@ async function runEnrichment() {
       await sleep(1000);
     }
   } finally {
-    clearInterval(beat);
     await patchState({ lockUntil: 0 });
     runCtl = null;
     running = false;

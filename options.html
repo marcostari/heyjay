@@ -18,15 +18,10 @@
   .desc{color:var(--muted);font-size:12px;margin-top:2px}
   a{color:var(--accent);font-size:12px;font-weight:400;text-decoration:none}
   a:hover{text-decoration:underline}
-  input,select{box-sizing:border-box;width:100%;margin-top:8px;padding:6px 10px;font:inherit;color:inherit;background:var(--field);border:1px solid var(--line);border-radius:6px;outline:0}
-  input:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 30%,transparent)}
+  input{box-sizing:border-box;width:100%;margin-top:8px;padding:6px 10px;font:inherit;color:inherit;background:var(--field);border:1px solid var(--line);border-radius:6px;outline:0}
+  input:focus{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 30%,transparent)}
   button{font:inherit;color:inherit;background:var(--btn);border:1px solid var(--line);border-radius:6px;padding:4px 12px;cursor:pointer}
   button:active{opacity:.7}
-  .note{margin-top:10px;padding:8px 10px;border-radius:6px;font-size:12px;background:color-mix(in srgb,var(--accent) 12%,transparent)}
-  .pills{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
-  .pills:empty{display:none}
-  .pill{padding:2px 10px;font-size:12px;border-radius:999px}
-  .pill.on{background:var(--accent);border-color:var(--accent);color:#fff}
   button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
   button:disabled{cursor:default;opacity:.75}
   #describe{display:inline-flex;align-items:center;justify-content:center;gap:7px}
@@ -60,32 +55,14 @@
 <h2>AI</h2>
 <div class="card">
   <div class="row">
-    <div class="title"><label for="provider">Provider</label></div>
-    <div class="desc">OpenRouter needs an API key. A local server (Ollama, LM Studio) runs on this Mac and costs nothing.</div>
-    <select id="provider"><option value="openrouter">OpenRouter</option><option value="local">Local server</option></select>
-  </div>
-  <div class="row" data-for="openrouter">
     <div class="title"><label for="apiKey">OpenRouter API key</label><a href="https://openrouter.ai/keys" target="_blank" rel="noopener">Get a key</a></div>
     <div class="desc">Used to describe bookmarks and answer questions. Stored in this browser.</div>
     <input id="apiKey" type="password" autocomplete="off">
   </div>
-  <div class="row" data-for="openrouter">
+  <div class="row">
     <div class="title"><label for="model">Model</label></div>
     <div class="desc">Describes each bookmark and answers questions. Redo all to rewrite existing descriptions with a new model.</div>
     <input id="model" autocomplete="off">
-  </div>
-  <div class="row" data-for="local">
-    <div class="title"><label for="localUrl">Server URL</label></div>
-    <div class="desc">Any OpenAI-compatible server.</div>
-    <input id="localUrl" autocomplete="off">
-    <div class="pills" id="urlPills" data-input="localUrl"></div>
-  </div>
-  <div class="row" data-for="local">
-    <div class="title"><label for="localModel">Model</label></div>
-    <div class="desc">Describes each bookmark and answers questions. Redo all to rewrite existing descriptions with a new model.</div>
-    <input id="localModel" autocomplete="off">
-    <div class="pills" id="modelPills" data-input="localModel"></div>
-    <div class="note" id="context"></div>
   </div>
 </div>
 

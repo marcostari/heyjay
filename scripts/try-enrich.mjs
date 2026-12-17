@@ -1,7 +1,7 @@
 // Live check of description quality: describes a random sample from a Chrome bookmarks export
 // with the extension's own prompt and parser, prints the results and cost, then runs searches.
-// Usage: node scripts/try-enrich.mjs <bookmarks.html> [--sample 20] [--model id] [--url http://localhost:11434/v1] [--query "vector db"]...
-// OpenRouter reads OPENROUTER_API_KEY from .env; with --url (a local server) no key is needed and --model is the local model id. Writes nothing.
+// Usage: node scripts/try-enrich.mjs <bookmarks.html> [--sample 20] [--model id] [--query "vector db"]...
+// Reads OPENROUTER_API_KEY from .env. Writes nothing.
 import fs from "node:fs";
 import { parseArgs } from "node:util";
 import { decode, extractPage } from "../lib/extract.js";
@@ -15,31 +15,23 @@ const { values: opt, positionals } = parseArgs({
   options: {
     sample: { type: "string", default: "20" },
     model: { type: "string" },
-    url: { type: "string" },
     query: { type: "string", multiple: true, default: ["vector db", "scrape a website", "send transactional email"] },
   },
 });
 if (!positionals[0]) {
-  console.error('Usage: node scripts/try-enrich.mjs <bookmarks.html> [--sample 20] [--model id] [--url base] [--query "..."]');
+  console.error('Usage: node scripts/try-enrich.mjs <bookmarks.html> [--sample 20] [--model id] [--query "..."]');
   process.exit(1);
 }
 
 const env = fs.existsSync(new URL("../.env", import.meta.url)) ? fs.readFileSync(new URL("../.env", import.meta.url), "utf8") : "";
 const key = env.match(/^OPENROUTER_API_KEY=(.*)$/m)?.[1].trim();
-if (!key && !opt.url) {
+if (!key) {
   console.error("Set OPENROUTER_API_KEY in .env (see .env.example).");
   process.exit(1);
 }
 
 // The same settings the extension would hold.
-const settings = opt.url
-  ? { provider: "local", localUrl: opt.url, localModel: opt.model }
-  : { provider: "openrouter", apiKey: key, model: opt.model || DEFAULT_SETTINGS.model };
-const model = opt.url ? opt.model : settings.model;
-if (!model) {
-  console.error("--model is required with --url.");
-  process.exit(1);
-}
+const settings = { apiKey: key, model: opt.model || DEFAULT_SETTINGS.model };
 
 // Chrome's export format: nested <DL> lists of <H3> folders and <A> links.
 function parseExport(html) {
@@ -73,7 +65,7 @@ async function fetchPage(url) {
 
 const items = parseExport(fs.readFileSync(positionals[0], "utf8"));
 const sample = [...items].sort(() => Math.random() - 0.5).slice(0, Number(opt.sample));
-console.log(`${items.length} bookmarks, describing ${sample.length} with ${model}\n`);
+console.log(`${items.length} bookmarks, describing ${sample.length} with ${settings.model}\n`);
 
 let tokens = 0;
 let cost = 0;
