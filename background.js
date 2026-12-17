@@ -3,7 +3,7 @@ import { get, set, getSettings, patchState } from "./lib/store.js";
 import { extractPage } from "./lib/extract.js";
 import { buildMessages, parseReply } from "./lib/enrich.js";
 import { buildAskMessages, parseAskReply } from "./lib/ask.js";
-import { search } from "./lib/search.js";
+import { search, warm } from "./lib/search.js";
 
 const API_URL = "https://openrouter.ai/api/v1/chat/completions";
 const MAX_ATTEMPTS = 3;
@@ -161,7 +161,9 @@ chrome.commands.onCommand.addListener(async (command) => {
   if (command !== "open-launcher") return;
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   try {
-    await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ["ui.js", "overlay.js"] });
+    const injected = chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ["ui.js", "overlay.js"] });
+    getIndex().then(warm); // ready by the time the panel asks for results
+    await injected;
   } catch {
     chrome.action.openPopup().catch(() => {});
   }

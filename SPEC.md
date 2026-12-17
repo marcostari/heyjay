@@ -41,6 +41,7 @@ Out (later): embedding/semantic search, sync, saving non-link content.
 - Score per token = best matching field weight: title 10, domain 8, tags 7, uses 6, path 4, description 3. Bonus +5 when the whole query appears in title, tags or uses. Open boost from count and recency.
 - Empty query shows the most opened, most recent first.
 - Returns the top 30 with `url, title, domain, path, description, tags`.
+- Each item's lowercased fields and stemmed words are computed once and cached per item object, so a keystroke only compares tokens. The shortcut starts loading and preparing the index while the panel is injected.
 
 ## Ask
 
