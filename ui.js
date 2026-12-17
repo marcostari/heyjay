@@ -435,20 +435,27 @@
     const ADD = ["add", "save", "bookmark"];
     const EDIT = ["edit", "move", "rename"];
     const REMOVE = ["remove", "delete"];
+    const SETTINGS = ["settings", "preferences"];
     function actionRows(text) {
       const q = text.trim().toLowerCase();
-      if (q.length < 3 || !pageCtx) return [];
+      if (q.length < 3) return [];
       const hit = (words) => words.some((w) => w.startsWith(q));
-      const { bookmark, folders } = pageCtx.state;
-      const trail = () => {
-        const s = (folders.find((f) => f.id === bookmark.parentId)?.path || "").split(" / ");
-        return (s.length > 1 && s[0] === folders[0]?.path ? s.slice(1) : s).join(" › ");
-      };
       const row = (title, description, icon, action) => ({ title, domain: "", description, icon, action });
-      if (!bookmark) return hit(ADD) ? [row("Add this page to bookmarks", pageCtx.page.title, bookmarkIcon, () => openForm())] : [];
       const out = [];
-      if (hit(ADD) || hit(EDIT)) out.push(row("Edit bookmark", trail(), editIcon, () => openForm()));
-      if (hit(REMOVE)) out.push(row("Remove bookmark", trail(), trashIcon, () => openForm(true)));
+      if (pageCtx) {
+        const { bookmark, folders } = pageCtx.state;
+        const trail = () => {
+          const s = (folders.find((f) => f.id === bookmark.parentId)?.path || "").split(" / ");
+          return (s.length > 1 && s[0] === folders[0]?.path ? s.slice(1) : s).join(" › ");
+        };
+        if (!bookmark) {
+          if (hit(ADD)) out.push(row("Add this page to bookmarks", pageCtx.page.title, bookmarkIcon, () => openForm()));
+        } else {
+          if (hit(ADD) || hit(EDIT)) out.push(row("Edit bookmark", trail(), editIcon, () => openForm()));
+          if (hit(REMOVE)) out.push(row("Remove bookmark", trail(), trashIcon, () => openForm(true)));
+        }
+      }
+      if (hit(SETTINGS)) out.push(row("Settings", "", gearIcon, openSettings));
       return out;
     }
 

@@ -4,7 +4,7 @@ Features first, one at a time, each specced, built and committed before the next
 
 ## 1. Features
 
-- [ ] **Chromium browsers.** Load and test in Edge, Brave, Arc, Opera and Vivaldi; fix what breaks (the `_favicon` endpoint may be missing in some, and needs a fallback). Firefox only if people ask for it; Safari skipped.
+- [x] **Chromium browsers.** Works in Chrome, Brave and Opera on Mac and in Edge and Brave on Windows. Vivaldi untested; Arc skipped (being discontinued). Firefox only if people ask for it; Safari skipped.
 
 ## 2. Publishing
 
