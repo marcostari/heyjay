@@ -19,6 +19,7 @@
 .bs-gear svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .bs-pills{display:flex;gap:8px;padding:0 14px 10px;overflow-x:auto;scrollbar-width:none}
 .bs-pills::-webkit-scrollbar{display:none}
+.bs-pills.bs-dragging{cursor:grabbing;user-select:none}
 .bs-pills:empty{display:none}
 .bs-pill{flex:none;max-width:260px;padding:4px 10px;border:0;border-radius:999px;font:inherit;font-size:12px;white-space:nowrap;
   overflow:hidden;text-overflow:ellipsis;background:rgba(127,127,127,.15);color:inherit;cursor:pointer}
@@ -84,6 +85,40 @@
     return svg;
   }
 
+  // Mouse drag scrolls the row sideways; a drag past a few pixels doesn't count as a click on a pill.
+  function dragToScroll(row) {
+    let startX = 0, startLeft = 0, dragging = false, pressed = false;
+    row.addEventListener("pointerdown", (e) => {
+      if (e.pointerType !== "mouse" || e.button !== 0) return;
+      pressed = true;
+      dragging = false;
+      startX = e.clientX;
+      startLeft = row.scrollLeft;
+    });
+    row.addEventListener("pointermove", (e) => {
+      if (!pressed) return;
+      const dx = e.clientX - startX;
+      if (!dragging && Math.abs(dx) > 4) {
+        dragging = true;
+        row.setPointerCapture(e.pointerId);
+        row.classList.add("bs-dragging");
+      }
+      if (dragging) row.scrollLeft = startLeft - dx;
+    });
+    const end = () => {
+      pressed = false;
+      row.classList.remove("bs-dragging");
+    };
+    row.addEventListener("pointerup", end);
+    row.addEventListener("pointercancel", end);
+    row.addEventListener("click", (e) => {
+      if (dragging) {
+        e.stopPropagation();
+        dragging = false;
+      }
+    }, true);
+  }
+
   function mount(root, { onClose }) {
     const style = el("style");
     style.textContent = CSS;
@@ -106,6 +141,7 @@
     const list = el("div", "bs-list");
     panel.append(head, pills, answer, list);
     root.append(style, panel);
+    dragToScroll(pills);
 
     let rows = []; // selectable rows: {el, item}
     let sel = 0;
