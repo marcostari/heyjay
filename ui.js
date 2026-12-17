@@ -32,7 +32,7 @@
   border:2px solid currentColor;border-right-color:transparent;border-radius:50%;opacity:.6;animation:bs-spin .8s linear infinite}
 @keyframes bs-spin{to{transform:rotate(360deg)}}
 .bs-section{padding:6px 18px 2px;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;opacity:.5}
-.bs-list{max-height:424px;overflow-y:auto;margin:0;padding:0}
+.bs-list{max-height:424px;overflow-y:auto;overscroll-behavior:contain;margin:0;padding:0}
 .bs-list:not(:empty){padding:6px 0;border-top:1px solid rgba(0,0,0,.1)}
 .bs-row{display:flex;align-items:center;gap:12px;box-sizing:border-box;height:52px;margin:0 8px;padding:0 10px;border-radius:8px;cursor:default}
 .bs-row img{width:24px;height:24px;flex:none;border-radius:4px}
@@ -142,6 +142,7 @@
     panel.append(head, pills, answer, list);
     root.append(style, panel);
     dragToScroll(pills);
+    pills.addEventListener("mousedown", (e) => e.preventDefault()); // clicking or dragging pills keeps focus in the input
 
     let rows = []; // selectable rows: {el, item}
     let sel = 0;
@@ -281,8 +282,10 @@
       ask();
       input.focus();
     });
-    input.addEventListener("keydown", (e) => {
+    // Keys are handled for the whole panel, so a focused pill or button doesn't let arrows scroll the page.
+    panel.addEventListener("keydown", (e) => {
       if (e.isComposing) return;
+      if (e.target !== input && (e.key === "Enter" || e.key === " ")) return; // native button activation
       if (e.key === "ArrowDown" || e.key === "ArrowUp") {
         e.preventDefault();
         if (rows.length) select((sel + (e.key === "ArrowDown" ? 1 : rows.length - 1)) % rows.length);
@@ -299,6 +302,12 @@
         e.preventDefault();
         onClose();
       }
+    });
+
+    // Focus never leaves for the page: clicks on non-focusable parts of the panel, or a page script, would send it there.
+    input.addEventListener("blur", (e) => {
+      if (panel.contains(e.relatedTarget)) return;
+      requestAnimationFrame(() => input.isConnected && input.focus());
     });
 
     input.focus();
