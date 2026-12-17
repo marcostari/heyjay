@@ -1,6 +1,6 @@
-# Bookmark Spotlight — spec
+# HeyJay — spec
 
-A Chrome extension (Manifest V3) that opens a Spotlight-style search over the user's Chrome bookmarks with a keyboard shortcut. An LLM adds a description, tags and use cases to each bookmark once, in the background, so queries like "vector db" or "scrape a website" find the right tools.
+A Chrome extension (Manifest V3) that opens a search over the user's Chrome bookmarks with a keyboard shortcut. An LLM adds a description, tags and use cases to each bookmark once, in the background, so queries like "vector db" or "scrape a website" find the right tools.
 
 Runs only on the user's Mac, loaded unpacked. Plain JavaScript, no build step, no runtime dependencies.
 
@@ -21,7 +21,7 @@ Out: sync, saving non-link content. Planned work is in ROADMAP.md.
 
 ## Model calls
 
-- Every model call is one `POST https://openrouter.ai/api/v1/chat/completions` through `lib/llm.js`, with `Authorization: Bearer <apiKey>`, `X-Title: Bookmark Spotlight`, the settings model and temperature 0.2. Nothing calls a model without an API key.
+- Every model call is one `POST https://openrouter.ai/api/v1/chat/completions` through `lib/llm.js`, with `Authorization: Bearer <apiKey>`, `X-Title: HeyJay`, the settings model and temperature 0.2. Nothing calls a model without an API key.
 - Descriptions and folder picks send `response_format: {type: "json_schema", json_schema: {name, strict: true, schema}}` and `reasoning_effort: "none"`: they are short extractions that thinking only slows down. Ask sends neither, so the model thinks at its default level, and its JSON is read from the text by the tolerant parser.
 - A network failure reads "Can't reach OpenRouter"; an abort stays an abort.
 
@@ -83,6 +83,7 @@ Out: sync, saving non-link content. Planned work is in ROADMAP.md.
 
 ```
 manifest.json
+icons/                 icon.svg (source) and PNGs at 16, 32, 48, 128 px
 background.js          service worker: commands, messages, index cache, enrichment loop
 lib/bookmarks.js       flatten the bookmark tree, list folders
 lib/store.js           chrome.storage helpers

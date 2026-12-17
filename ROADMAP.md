@@ -8,7 +8,7 @@ Features first, one at a time, each specced, built and committed before the next
 
 ## 2. Publishing
 
-- [ ] **Name and icon.** A name without "Spotlight" (Apple trademark) and a matching icon in the sizes the stores ask for.
+- [x] **Name and icon.** HeyJay, with a jay icon at 16, 32, 48 and 128 px (`icons/`).
 - [ ] **Open source.** Public GitHub repository, MIT license, README with screenshots and a short GIF, how to build a release zip.
 - [ ] **First run without a key.** Keyword search works on install; the settings page explains what the OpenRouter key adds (descriptions, Ask, folder picks) and what it costs.
 - [ ] **Privacy policy.** A short page (e.g. GitHub Pages): bookmarks and settings stay in the browser; page text, bookmark details and questions go to OpenRouter only with the user's own key; no servers, no analytics.

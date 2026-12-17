@@ -1,6 +1,6 @@
 // Injected into the page: toggles a Shadow DOM overlay hosting the search UI.
 (() => {
-  const ID = "bookmark-spotlight-host";
+  const ID = "heyjay-host";
   const existing = document.getElementById(ID);
   if (existing) {
     existing.close();
@@ -50,5 +50,5 @@
   });
 
   document.documentElement.append(host);
-  globalThis.BookmarkSpotlightUI.mount(box, { onClose: host.close, page });
+  globalThis.HeyJayUI.mount(box, { onClose: host.close, page });
 })();

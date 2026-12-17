@@ -860,5 +860,5 @@
     loadHistory();
   }
 
-  globalThis.BookmarkSpotlightUI = { mount };
+  globalThis.HeyJayUI = { mount };
 })();

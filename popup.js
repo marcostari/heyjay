@@ -1,4 +1,4 @@
-BookmarkSpotlightUI.mount(document.body, {
+HeyJayUI.mount(document.body, {
   onClose: () => window.close(),
   page: async () => {
     const [tab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+<defs><clipPath id="hj-clip"><rect width="100" height="100" rx="22.5"></rect></clipPath><linearGradient id="hj-bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5FB7F0"></stop><stop offset="1" stop-color="#7F8BFF"></stop></linearGradient><linearGradient id="hj-pink" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#EFA3FF"></stop><stop offset="1" stop-color="#A9BCFF"></stop></linearGradient><linearGradient id="hj-orange" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFDA6B"></stop><stop offset="1" stop-color="#FF8C94"></stop></linearGradient><linearGradient id="hj-lime" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#B4FF7A"></stop><stop offset="1" stop-color="#E2E86A"></stop></linearGradient><linearGradient id="hj-jay" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3D2BFF"></stop><stop offset="1" stop-color="#1B0F8F"></stop></linearGradient></defs>
+<rect width="100" height="100" rx="22.5" fill="url(#hj-bg)"></rect>
+<g clip-path="url(#hj-clip)">
+<circle cx="26" cy="40" r="42" fill="url(#hj-pink)"></circle>
+<ellipse cx="86" cy="30" rx="30" ry="42" fill="url(#hj-orange)"></ellipse>
+<ellipse cx="92" cy="92" rx="34" ry="32" fill="url(#hj-lime)"></ellipse>
+<g transform="translate(-14 -8) scale(1.25)">
+<path d="M14 100 C14 74 26 52 40 46 L29 27 Q39 32 46 38 L43 22 Q55 27 60 42 C70 46 76 54 78 62 L84 66 L78 70 C78 84 74 96 70 102 Z" fill="url(#hj-jay)"></path>
+<g stroke="#F3EDFF" stroke-width="7" stroke-linecap="round"><path d="M53 57 L54.5 63"></path><path d="M65 55 L66.5 61"></path></g>
+</g></g>
+<rect x="0.6" y="0.6" width="98.8" height="98.8" rx="21.9" fill="none" stroke="#FFFFFF" stroke-width="1.2" opacity="0.35"></rect>
+</svg>

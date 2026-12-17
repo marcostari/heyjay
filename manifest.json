@@ -1,12 +1,17 @@
 {
   "manifest_version": 3,
-  "name": "Bookmark Spotlight",
+  "name": "HeyJay",
   "version": "0.1.0",
-  "description": "Spotlight-style search over your bookmarks, with AI-generated descriptions and tags.",
+  "description": "Find your bookmarks by what they were about. AI describes and tags each one.",
+  "icons": { "16": "icons/icon-16.png", "32": "icons/icon-32.png", "48": "icons/icon-48.png", "128": "icons/icon-128.png" },
   "permissions": ["bookmarks", "storage", "scripting", "alarms", "favicon"],
   "host_permissions": ["<all_urls>"],
   "background": { "service_worker": "background.js", "type": "module" },
-  "action": { "default_popup": "popup.html", "default_title": "Search bookmarks" },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Search bookmarks",
+    "default_icon": { "16": "icons/icon-16.png", "32": "icons/icon-32.png" }
+  },
   "options_page": "options.html",
   "commands": {
     "open-launcher": {

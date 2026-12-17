@@ -1,6 +1,6 @@
-# Bookmark Spotlight
+# HeyJay
 
-A Spotlight-style search over your Chrome bookmarks. An LLM (via OpenRouter) describes and tags each bookmark once, in the background, so searches like "vector db" or "scrape a website" find the right ones.
+A quick search over your Chrome bookmarks, opened with a keyboard shortcut. An LLM (via OpenRouter) describes and tags each bookmark once, in the background, so searches like "vector db" or "scrape a website" find the right ones.
 
 ## Install
 
