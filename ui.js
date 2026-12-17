@@ -13,10 +13,45 @@
 .bs-hint[hidden]{display:none}
 .bs-hint:hover{opacity:.9;background:rgba(127,127,127,.15)}
 .bs-hint kbd{font:inherit;padding:1px 5px;border-radius:4px;background:rgba(127,127,127,.2)}
-.bs-gear{flex:none;display:grid;place-items:center;width:32px;height:32px;margin-right:12px;padding:0;border:0;border-radius:8px;
+.bs-icon{flex:none;display:grid;place-items:center;width:32px;height:32px;margin-right:4px;padding:0;border:0;border-radius:8px;
   background:transparent;color:inherit;opacity:.45;cursor:pointer}
-.bs-gear:hover{opacity:.9;background:rgba(127,127,127,.15)}
-.bs-gear svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.bs-head .bs-icon:last-child{margin-right:12px}
+.bs-icon[hidden]{display:none}
+.bs-icon:hover{opacity:.9;background:rgba(127,127,127,.15)}
+.bs-icon svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.bs-icon.bs-on svg{fill:currentColor}
+.bs-editing>:not(.bs-form){display:none}
+.bs-form{display:none;padding:16px 20px 18px}
+.bs-editing>.bs-form{display:block}
+.bs-form-title{font-size:15px;font-weight:600}
+.bs-field{display:block;margin-top:12px}
+.bs-label{display:flex;justify-content:space-between;margin-bottom:4px;font-size:12px}
+.bs-label>:first-child{opacity:.6}
+.bs-note{opacity:.6}
+.bs-field input{display:block;box-sizing:border-box;width:100%;margin:0;padding:7px 10px;font:inherit;border-radius:8px;outline:0;
+  border:1px solid rgba(127,127,127,.35);background:rgba(127,127,127,.1);color:inherit}
+.bs-field input:focus,.bs-trail:focus{border-color:#0a64d8}
+.bs-frow{display:flex;align-items:center;gap:8px}
+.bs-trail{flex:1;min-width:0;box-sizing:border-box;margin:0;padding:7px 10px;font:inherit;text-align:left;border-radius:8px;outline:0;
+  border:1px solid rgba(127,127,127,.35);background:rgba(127,127,127,.1);color:inherit;cursor:pointer;
+  overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.bs-last{font-weight:600}
+.bs-tag{margin-left:6px;font-size:11px;opacity:.6}
+.bs-pick>.bs-field{display:flex;gap:8px;margin-top:0}
+.bs-pick>.bs-field input{flex:1;width:auto}
+.bs-pick .bs-list{max-height:340px;margin:12px -20px -18px}
+.bs-row.bs-compact{height:34px;gap:8px}
+.bs-compact>.bs-line:first-child{flex:none;max-width:60%}
+.bs-compact>.bs-line+.bs-line{min-width:0;font-size:12px}
+.bs-empty{padding:8px 18px;font-size:13px}
+.bs-error{margin-top:10px;font-size:12px;color:#d70015}
+.bs-error:empty{display:none}
+.bs-buttons{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
+.bs-buttons button,.bs-small{padding:6px 14px;border:0;border-radius:8px;font:inherit;font-size:13px;background:rgba(127,127,127,.15);color:inherit;cursor:pointer}
+.bs-buttons button:hover,.bs-small:hover{background:rgba(127,127,127,.28)}
+.bs-buttons .bs-primary{background:#0a64d8;color:#fff}
+.bs-buttons .bs-primary:hover{background:#0956bb}
+.bs-buttons .bs-remove{margin-right:auto;color:#d70015}
 .bs-pills{display:flex;gap:8px;padding:0 14px 10px;overflow-x:auto;scrollbar-width:none}
 .bs-pills::-webkit-scrollbar{display:none}
 .bs-pills.bs-dragging{cursor:grabbing;user-select:none}
@@ -49,17 +84,21 @@
 .bs-main{flex:1;min-width:0}
 .bs-line{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .bs-title{font-weight:500}
-.bs-domain,.bs-desc,.bs-folder{opacity:.6}
+.bs-domain,.bs-desc,.bs-folder,.bs-dim{opacity:.6}
 .bs-domain{margin-left:8px;font-size:12px}
 .bs-desc{font-size:12px;margin-top:2px}
 .bs-folder{flex:none;max-width:120px;font-size:12px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .bs-row.bs-sel{background:#0a64d8;color:#fff}
-.bs-row.bs-sel .bs-domain,.bs-row.bs-sel .bs-desc,.bs-row.bs-sel .bs-folder{opacity:.8}
+.bs-row.bs-sel .bs-domain,.bs-row.bs-sel .bs-desc,.bs-row.bs-sel .bs-folder,.bs-row.bs-sel .bs-dim{opacity:.8}
 @media (prefers-color-scheme:dark){
   .bs-panel{color:#f5f5f7;background:rgba(40,40,42,.8);border-color:rgba(255,255,255,.14)}
   .bs-input::placeholder{color:rgba(235,235,245,.35)}
   .bs-pills+.bs-answer{border-top-color:rgba(255,255,255,.12)}
   .bs-pill.bs-active{background:#0a84ff}
+  .bs-field input:focus,.bs-trail:focus{border-color:#0a84ff}
+  .bs-error,.bs-buttons .bs-remove{color:#ff453a}
+  .bs-buttons .bs-primary{background:#0a84ff}
+  .bs-buttons .bs-primary:hover{background:#3b9cff}
   .bs-list:not(:empty){border-top-color:rgba(255,255,255,.12)}
   .bs-row.bs-sel{background:#0a84ff}
 }`;
@@ -96,6 +135,7 @@
     ["path", { d: "M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" }],
     ["circle", { cx: 12, cy: 12, r: 3 }],
   ]);
+  const bookmarkIcon = () => svgIcon([["path", { d: "m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z" }]]);
   // Suggestions are sites Chrome has no favicon for.
   const globeIcon = () => svgIcon([
     ["circle", { cx: 12, cy: 12, r: 10 }],
@@ -137,7 +177,7 @@
     }, true);
   }
 
-  function mount(root, { onClose }) {
+  function mount(root, { onClose, page }) {
     const style = el("style");
     style.textContent = CSS;
     const panel = el("div", "bs-panel");
@@ -146,18 +186,23 @@
     input.placeholder = "Search bookmarks";
     input.spellcheck = false;
     input.autocomplete = "off";
-    const gear = el("button", "bs-gear");
+    const gear = el("button", "bs-icon");
     gear.title = "Settings (⌘,)";
     gear.append(gearIcon());
+    const mark = el("button", "bs-icon");
+    mark.title = "Add bookmark";
+    mark.hidden = true;
+    mark.append(bookmarkIcon());
     const head = el("div", "bs-head");
     const hint = el("button", "bs-hint");
     hint.append(el("kbd", "", "⇧↵"), "Ask");
     hint.hidden = true;
-    head.append(input, hint, gear);
+    head.append(input, hint, mark, gear);
     const pills = el("div", "bs-pills");
     const answer = el("div", "bs-answer");
     const list = el("div", "bs-list");
-    panel.append(head, pills, answer, list);
+    const form = el("form", "bs-form");
+    panel.append(head, pills, answer, list, form);
     root.append(style, panel);
     dragToScroll(pills);
     pills.addEventListener("mousedown", (e) => e.preventDefault()); // clicking or dragging pills keeps focus in the input
@@ -316,9 +361,256 @@
       ask();
       input.focus();
     });
+    // ---- add / edit bookmark ----
+
+    const send = (msg) => chrome.runtime.sendMessage(msg).catch(() => null);
+    let editing = false;
+    let formSeq = 0;
+    let picker = null; // key handler of the folder picker while it is open
+    // Resolves to {page, state} once the current page and its bookmark state are known, or null without a page.
+    const ready = (async () => {
+      const p = await page?.(false);
+      const state = p?.url && (await send({ type: "bookmarkState", url: p.url }));
+      return state && !state.error ? { page: p, state } : null;
+    })();
+    ready.then((ctx) => {
+      if (!ctx) return;
+      mark.hidden = false;
+      mark.classList.toggle("bs-on", !!ctx.state.bookmark);
+      mark.title = ctx.state.bookmark ? "Edit bookmark" : "Add bookmark";
+    });
+
+    function closeForm() {
+      editing = false;
+      ++formSeq;
+      panel.classList.remove("bs-editing");
+      form.replaceChildren();
+      input.focus();
+    }
+
+    async function openForm() {
+      const ctx = await ready;
+      if (!ctx || editing) return;
+      const { bookmark, folders, fallbackId } = ctx.state;
+      const p = bookmark ? ctx.page : (await page(true)) || ctx.page;
+      const pathOf = (id) => folders.find((f) => f.id === id)?.path || "";
+      const mine = ++formSeq;
+      editing = true;
+
+      const field = (label, value) => {
+        const wrap = el("label", "bs-field");
+        const head = el("div", "bs-label");
+        const text = el("span", "", label);
+        const note = el("span", "bs-note");
+        head.append(text, note);
+        const inp = el("input");
+        inp.type = "text";
+        inp.value = value;
+        inp.spellcheck = false;
+        inp.autocomplete = "off";
+        wrap.append(head, inp);
+        return { wrap, inp, note };
+      };
+      const t = field("Title", bookmark ? bookmark.title : p.title || "");
+      const u = field("URL", bookmark ? bookmark.url : p.url);
+
+      // Folder paths drop the bookmarks bar (the first root) from the front.
+      const bar = folders[0]?.path || "";
+      const segs = (path) => {
+        const s = path.split(" / ");
+        return path.startsWith(bar + " / ") ? s.slice(1) : s;
+      };
+      let folderId = bookmark ? bookmark.parentId : fallbackId;
+      let pending = null; // new folder to create on save: { parentId, title, parents }
+      const note = el("span", "bs-note");
+      const label = el("div", "bs-label");
+      label.append(el("span", "", "Folder"), note);
+      const trail = el("button", "bs-trail");
+      trail.type = "button";
+      const change = el("button", "bs-small", "Change…");
+      change.type = "button";
+      const frow = el("div", "bs-frow");
+      frow.append(trail, change);
+      const fwrap = el("div", "bs-field");
+      fwrap.append(label, frow);
+      const showFolder = () => {
+        const s = pending ? [...pending.parents, pending.title] : segs(pathOf(folderId));
+        trail.replaceChildren(...(s.length > 1 ? [el("span", "bs-dim", s.slice(0, -1).join(" › ") + " › ")] : []), el("span", "bs-last", s[s.length - 1]), ...(pending ? [el("span", "bs-tag", "new")] : []));
+      };
+      showFolder();
+      const error = el("div", "bs-error");
+      const remove = el("button", "bs-remove", "Remove");
+      remove.type = "button";
+      const cancel = el("button", "", "Cancel");
+      cancel.type = "button";
+      const save = el("button", "bs-primary", "Save");
+      save.type = "submit";
+      const buttons = el("div", "bs-buttons");
+      if (bookmark) buttons.append(remove);
+      buttons.append(cancel, save);
+      form.replaceChildren(el("div", "bs-form-title", bookmark ? "Edit bookmark" : "Add bookmark"), t.wrap, u.wrap, fwrap, error, buttons);
+      panel.classList.add("bs-editing");
+      t.inp.focus();
+      t.inp.select();
+
+      let enrichment = null;
+      let touched = false;
+
+      // Replaces the form while open; Esc or picking returns to it.
+      function openPicker() {
+        const formNodes = [...form.childNodes];
+        const search = el("input");
+        search.type = "text";
+        search.placeholder = "Search folders";
+        search.spellcheck = false;
+        search.autocomplete = "off";
+        const wrap = el("div", "bs-field");
+        const cancel = el("button", "bs-small", "Cancel");
+        cancel.type = "button";
+        cancel.addEventListener("click", () => close());
+        wrap.append(search, cancel);
+        const list = el("div", "bs-list");
+        const view = el("div", "bs-pick");
+        view.append(wrap, list);
+        let shown = [];
+        let els = [];
+        let cur = 0;
+        const go = (i) => {
+          els[cur]?.classList.remove("bs-sel");
+          cur = i;
+          els[i]?.classList.add("bs-sel");
+          els[i]?.scrollIntoView({ block: "nearest" });
+        };
+        const close = (x) => {
+          picker = null;
+          if (x) {
+            pending = x.create || null;
+            if (!pending) folderId = x.id;
+            touched = true;
+            showFolder();
+          }
+          form.replaceChildren(...formNodes);
+          t.inp.focus();
+        };
+        const render = () => {
+          const q = search.value;
+          const words = q.toLowerCase().split(/\s+/).filter(Boolean);
+          const raw = q.split(/[>›]/).map((p) => p.trim());
+          const parts = raw.map((p) => p.toLowerCase());
+          const n = parts.length;
+          const lower = (x) => segs(x.path).map((p) => p.toLowerCase());
+          shown =
+            n === 1
+              ? folders.filter((x) => words.every((w) => x.path.toLowerCase().includes(w)))
+              : folders.filter((x) => {
+                  const s = lower(x);
+                  return s.length >= n && s[s.length - 1].includes(parts[n - 1]) && parts.slice(0, n - 1).every((p, k) => s[s.length - n + k].includes(p));
+                });
+          // A new subfolder is offered when the parts before the last name exactly one folder that lacks it.
+          const name = raw[n - 1];
+          const key = (a) => a.join("\n");
+          const parents = n > 1 && name ? folders.filter((x) => key(lower(x)) === key(parts.slice(0, n - 1))) : [];
+          if (parents.length === 1 && !folders.some((x) => key(lower(x)) === key([...parts.slice(0, n - 1), parts[n - 1]]))) {
+            shown.push({ create: { parentId: parents[0].id, title: name, parents: segs(parents[0].path) } });
+          }
+          els = shown.map((x, i) => {
+            const row = el("div", "bs-row bs-compact");
+            if (x.create) row.append(el("span", "bs-line", `＋ Create "${x.create.title}"`), el("span", "bs-line bs-dim", "in " + x.create.parents.join(" › ")));
+            else {
+              const s = segs(x.path);
+              row.append(el("span", "bs-line", s[s.length - 1]), el("span", "bs-line bs-dim", s.slice(0, -1).join(" › ")));
+            }
+            row.addEventListener("mousemove", () => i !== cur && go(i));
+            row.addEventListener("click", () => close(x));
+            return row;
+          });
+          list.replaceChildren(...(els.length ? els : [el("div", "bs-empty bs-dim", "No folders match. Type a path like Catalog > AI & ML > New folder to create one.")]));
+          cur = words.length ? 0 : Math.max(0, shown.findIndex((x) => x.id === folderId && !pending));
+          go(cur);
+        };
+        search.addEventListener("input", render);
+        picker = (e) => {
+          if (e.key === "Escape") {
+            e.preventDefault();
+            close();
+          } else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+            e.preventDefault();
+            if (els.length) go((cur + (e.key === "ArrowDown" ? 1 : els.length - 1)) % els.length);
+          } else if (e.key === "Enter") {
+            e.preventDefault();
+            if (shown[cur]) close(shown[cur]);
+          } else if (e.key === "Tab") {
+            e.preventDefault();
+            if (shown[cur]?.id) {
+              search.value = segs(shown[cur].path).join(" > ") + " > ";
+              render();
+            }
+          }
+        };
+        form.replaceChildren(view);
+        render();
+        search.focus();
+      }
+      trail.addEventListener("click", openPicker);
+      change.addEventListener("click", openPicker);
+      if (!bookmark) {
+        note.append(el("span", "bs-spin"), "Choosing folder…");
+        send({ type: "suggestFolder", page: p }).then((res) => {
+          if (mine !== formSeq) return;
+          note.replaceChildren();
+          if (res?.error || !res?.folderId) {
+            if (res?.error !== "no key") note.textContent = "Couldn't suggest a folder";
+            return;
+          }
+          enrichment = res.enrichment;
+          if (!touched) {
+            folderId = res.folderId;
+            showFolder();
+          }
+        });
+      }
+
+      cancel.addEventListener("click", closeForm);
+      remove.addEventListener("click", async () => {
+        await send({ type: "removeBookmark", id: bookmark.id });
+        onClose();
+      });
+      let saving = false;
+      form.onsubmit = async (e) => {
+        e.preventDefault();
+        if (saving) return;
+        const url = u.inp.value.trim();
+        let valid = true;
+        try { new URL(url); } catch { valid = false; }
+        if (!valid) return void (error.textContent = "Enter a valid URL");
+        saving = true;
+        error.textContent = "";
+        const res = await send({
+          type: "saveBookmark",
+          id: bookmark?.id,
+          url,
+          title: t.inp.value.trim() || url,
+          ...(pending ? { newFolder: { parentId: pending.parentId, title: pending.title } } : { parentId: folderId }),
+          enrichment: !bookmark && url === p.url ? enrichment : null,
+        });
+        saving = false;
+        if (!res || res.error) error.textContent = res?.error || "Could not reach the extension.";
+        else onClose();
+      };
+    }
+    mark.addEventListener("click", openForm);
+
     // Keys are handled for the whole panel, so a focused pill or button doesn't let arrows scroll the page.
     panel.addEventListener("keydown", (e) => {
       if (e.isComposing) return;
+      if (editing) {
+        if (picker) picker(e);
+        else if (e.key === "Escape") {
+          e.preventDefault();
+          closeForm();
+        }
+        return;
+      }
       if (e.target !== input && (e.key === "Enter" || e.key === " ")) return; // native button activation
       if (e.key === "ArrowDown" || e.key === "ArrowUp") {
         e.preventDefault();
@@ -339,10 +631,15 @@
     });
 
     // Focus never leaves for the page: clicks on non-focusable parts of the panel, or a page script, would send it there.
-    input.addEventListener("blur", (e) => {
+    const keepFocus = (e) => {
       if (panel.contains(e.relatedTarget)) return;
-      requestAnimationFrame(() => input.isConnected && input.focus());
-    });
+      requestAnimationFrame(() => {
+        const target = editing ? form.querySelector("input") : input;
+        if (target?.isConnected) target.focus();
+      });
+    };
+    input.addEventListener("blur", keepFocus);
+    form.addEventListener("focusout", keepFocus);
 
     input.focus();
     query();

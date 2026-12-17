@@ -17,7 +17,7 @@ Search works without a key, on title, URL and folder.
 
 ## Use
 
-Press `Command+Shift+Space` (`Ctrl+Shift+Space` elsewhere). Arrows select, Enter opens in the current tab, `Command+Enter` in a new tab, Esc closes. `Shift+Enter` asks the text as a question: the model answers with matching bookmarks plus a few suggested sites found with web search. Each question costs about a cent (web search $0.007 plus tokens). The gear (or `Command+,`) opens the settings. On pages where Chrome blocks extensions (`chrome://`, new tab page, Web Store) the search opens as a popup instead.
+Press `Command+Shift+Space` (`Ctrl+Shift+Space` elsewhere). Arrows select, Enter opens in the current tab, `Command+Enter` in a new tab, Esc closes. `Shift+Enter` asks the text as a question: the model answers with matching bookmarks plus a few suggested sites found with web search. Each question costs about a cent (web search $0.007 plus tokens). The bookmark icon next to the gear adds the current page (or edits it if already bookmarked): the AI picks the folder and you can change the title, URL and folder before saving. The gear (or `Command+,`) opens the settings. On pages where Chrome blocks extensions (`chrome://`, new tab page, Web Store) the search opens as a popup instead.
 
 ## Change the shortcut
 

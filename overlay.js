@@ -36,6 +36,19 @@
     if (e.target === backdrop) host.close();
   });
 
+  // The live page; its text is read only when the add-bookmark form opens.
+  const meta = (sel) => document.querySelector(sel)?.content?.trim().slice(0, 300) || "";
+  const squash = (s, n) => s.replace(/\s+/g, " ").trim().slice(0, n);
+  const page = async (full) => ({
+    url: location.href,
+    title: document.title,
+    ...(full && {
+      description: meta('meta[name="description"]') || meta('meta[property="og:description"]'),
+      headings: [...document.querySelectorAll("h1,h2")].map((h) => squash(h.textContent, 120)).filter(Boolean).slice(0, 5),
+      text: squash(document.body.innerText, 1000),
+    }),
+  });
+
   document.documentElement.append(host);
-  globalThis.BookmarkSpotlightUI.mount(box, { onClose: host.close });
+  globalThis.BookmarkSpotlightUI.mount(box, { onClose: host.close, page });
 })();

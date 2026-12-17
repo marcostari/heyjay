@@ -6,8 +6,8 @@ Runs only on the user's Mac, loaded unpacked. Plain JavaScript, no build step, n
 
 ## Scope
 
-In: overlay search, keyword ranking over enriched bookmarks, background enrichment through OpenRouter, ask mode, options page.
-Out (later): embedding/semantic search, sync, saving non-link content.
+In: overlay search, add bookmark, keyword ranking over enriched bookmarks, background enrichment through OpenRouter, ask mode, options page.
+Out (later): embedding/semantic search, sync, saving non-link content, a Finder-style column browser for picking folders.
 
 ## Data
 
@@ -16,6 +16,7 @@ Out (later): embedding/semantic search, sync, saving non-link content.
   `{ description, tags[], uses[], model, enrichedAt }`, or `{ attempts, lastError }` while failing.
 - **Opens**: `url → { count, last }`, recorded when a result is opened from the search.
 - **Settings**: `apiKey`, `model` (default `deepseek/deepseek-v4.1-flash-1214`).
+- **Last folder**: `lastFolderId`, the folder of the last bookmark saved from the add-bookmark form.
 - **Enrichment state**: `pausedUntil`, `lastError`, `lastRunAt`, `lockUntil`, `stopped`.
 
 ## Enrichment (background service worker)
@@ -52,6 +53,14 @@ Out (later): embedding/semantic search, sync, saving non-link content.
 - After a reply with an answer, a match or a suggestion, the worker stores `{q, answer, matches, suggestions, at}` at the front of `askHistory` in `chrome.storage.local`, replacing an earlier entry with the same question (trimmed, case-insensitive), at most 10.
 - UI: a line under the input shows a spinner and a random status phrase ("Rummaging through bookmarks…") that changes every 1.8 s until the reply, then the answer or the error. A row of pills between the input and the answer lists the saved questions, newest first (ellipsis past 32 characters, full text as tooltip; hovering a pill reveals a "×" that removes it from `askHistory`, and removing the active one also empties the input and answer and shows the default list); the UI reads `askHistory` on mount and after each reply. Clicking a pill fills the input and shows its saved answer and results without a network call, and marks it active; typing clears the active pill. Matches are rows with the reason as second line; suggestions follow under a non-selectable "Suggestions" header, as rows with a generic globe icon (Chrome has no favicon for sites never visited), name, domain and reason. Selection skips the header; Enter, ⌘Enter and click open a row like a search result. Typing again clears the answer, runs the local search and invalidates a pending ask.
 
+## Add bookmark
+
+- A bookmark icon left of the gear (hidden when the UI has no current page URL; filled when that URL is already bookmarked) replaces the panel with a form: Title, URL, Folder (see below), Cancel and Save. Enter saves, Esc returns to the search view, Cancel does the same. A bookmarked page opens in edit mode with a Remove button (no confirmation).
+- The UI mounts with `page(full)`, an async function returning `{url, title}`, plus `{description, headings, text}` when `full` is true, or null. The overlay reads the live document (meta or og description, up to 5 h1/h2, ~1000 chars of text); the popup reads the active tab (url and title only). The page content is read when the form opens. On mount the UI asks the worker `{type:"bookmarkState", url}` for the existing bookmark (first exact URL match), the folders and the fallback folder.
+- New bookmark: Title and URL are prefilled; Folder starts with the fallback folder, the last folder saved to (`lastFolderId` in `chrome.storage.local`) or else the Bookmarks bar. Meanwhile the worker answers `{type:"suggestFolder", page}` with one OpenRouter call (settings model, `response_format: {type: "json_object"}`, temperature 0.2, no web plugin): the system message holds the filing instructions, the description/tags/uses rules shared with enrichment and a folder catalog (`n`, path, up to 5 titles of bookmarks in it, tab separated); the user message is the page JSON. The reply is `{"folder":"<n>","description","tags","uses"}`, parsed and validated like enrichment replies (`lib/file.js`). The selected folder is set to the suggestion unless the user already picked one. Without an API key nothing is shown; on any other failure the field keeps the fallback and a "Couldn't suggest a folder" note appears.
+- Folder row: a label (with the "Choosing folder…" note while the suggestion is pending), the selected folder as a trail of its path joined with " › " (last segment semibold, the rest muted; the bookmarks bar, the first root, is dropped from the front, other roots are kept) and a "Change…" button; clicking the trail or the button opens the folder picker. The picker (built from `folders(tree)`) replaces the form contents: a "Search folders" input and a scrollable list of compact rows, each the folder name and its muted parent trail. Without a separator, every query word must appear in the full path, in any order. `>` or `›` separates levels: with n parts (trimmed, case-insensitive, the last may be empty), a folder matches when it has at least n display segments, its last segment contains the last part and the n-1 segments directly above it contain the earlier parts in order, so "Catalog > AI & ML >" lists the direct subfolders of AI & ML and "cat > ai" finds "AI & ML" under Catalog. An empty query lists all folders in tree order with the selected one highlighted, otherwise the first match is highlighted. ↑/↓ move, Enter or click picks and returns to the form, Tab completes the highlighted folder to its trail followed by " > " (listing its subfolders; nothing on the create row or an empty list), Esc and Cancel return without changing the folder (and do not leave the form). When the parts before the last name exactly one folder and that folder has no subfolder with the last part's name, a final row `＋ Create "<Name>" in <parent trail>` is offered, highlighted only when it is the only row; picking it makes the folder a pending new folder, shown as its trail followed by a muted "new" tag, and picking an existing folder clears it. Nothing is created until Save. With no rows the list reads "No folders match. Type a path like Catalog > AI & ML > New folder to create one." The selected folder is a valid folder id or a pending new folder.
+- Save validates that the URL parses, then sends `{type:"saveBookmark"}`. The worker stores the suggested enrichment under the URL first (when the URL is unchanged), so the enrichment loop doesn't treat the new bookmark as pending, then, for a pending new folder (`newFolder: {parentId, title}` instead of `parentId`), creates that folder and uses it as the parent, then creates the bookmark, or updates and moves it in edit mode, and saves `lastFolderId`. `{type:"removeBookmark", id}` deletes it. The panel closes afterwards.
+
 ## UI
 
 - Shortcut command `open-launcher`, suggested `Command+Shift+Space` on Mac (`Ctrl+Shift+Space` elsewhere); changeable in `chrome://extensions/shortcuts`.
@@ -66,11 +75,12 @@ Out (later): embedding/semantic search, sync, saving non-link content.
 ```
 manifest.json
 background.js          service worker: commands, messages, index cache, enrichment loop
-lib/bookmarks.js       flatten the bookmark tree
+lib/bookmarks.js       flatten the bookmark tree, list folders
 lib/store.js           chrome.storage helpers
 lib/extract.js         pure: HTML → page info
 lib/enrich.js          pure: prompt building, reply parsing/validation
 lib/ask.js             pure: ask prompt building, reply parsing/validation
+lib/file.js            pure: add-bookmark folder and description prompt, reply parsing
 lib/search.js          pure: ranking
 ui.js                  shared search UI (classic script, mounts into a given root)
 overlay.js             injected: shadow host, toggle, key isolation

@@ -1,8 +1,9 @@
-import { flatten } from "./lib/bookmarks.js";
+import { flatten, folders } from "./lib/bookmarks.js";
 import { get, set, getSettings, patchState } from "./lib/store.js";
 import { extractPage } from "./lib/extract.js";
 import { buildMessages, parseReply } from "./lib/enrich.js";
 import { buildAskMessages, parseAskReply } from "./lib/ask.js";
+import { buildFileMessages, parseFileReply } from "./lib/file.js";
 import { search, warm } from "./lib/search.js";
 
 const API_URL = "https://openrouter.ai/api/v1/chat/completions";
@@ -124,6 +125,67 @@ async function saveAsk(q, { answer, matches, suggestions }) {
   await set("askHistory", [{ q, answer, matches, suggestions, at: Date.now() }, ...rest].slice(0, 10));
 }
 
+// ---- add bookmark ----
+
+async function bookmarkState(url) {
+  const tree = await chrome.bookmarks.getTree();
+  const list = folders(tree);
+  const lastFolderId = await get("lastFolderId", "");
+  const fallbackId = list.some((f) => f.id === lastFolderId) ? lastFolderId : tree[0].children[0].id;
+  const [found] = await chrome.bookmarks.search({ url });
+  const bookmark = found ? { id: found.id, title: found.title, url: found.url, parentId: found.parentId } : null;
+  return { bookmark, folders: list, fallbackId };
+}
+
+async function suggestFolder(page) {
+  const settings = await getSettings();
+  if (!settings.apiKey) return { error: "no key" };
+  const list = folders(await chrome.bookmarks.getTree());
+  const samples = {};
+  for (const i of await getIndex()) {
+    const titles = (samples[i.parentId] ??= []);
+    if (titles.length < 5) titles.push(i.title);
+  }
+  const res = await fetch(API_URL, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${settings.apiKey}`,
+      "Content-Type": "application/json",
+      "X-Title": "Bookmark Spotlight",
+    },
+    body: JSON.stringify({
+      model: settings.model,
+      messages: buildFileMessages(list, samples, page),
+      response_format: { type: "json_object" },
+      temperature: 0.2,
+    }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || data.error) return { error: data.error?.message || `HTTP ${res.status}` };
+  const { folderIndex, enrichment } = parseFileReply(data.choices?.[0]?.message?.content, list.length);
+  if (folderIndex == null) return { error: "No folder in reply" };
+  return { folderId: list[folderIndex].id, enrichment };
+}
+
+async function saveBookmark({ id, url, title, parentId, newFolder, enrichment }) {
+  if (enrichment) {
+    // Saved first, so the enrichment loop doesn't see the new bookmark as pending.
+    const enr = await get("enrichments", {});
+    enr[url] = { ...enrichment, model: (await getSettings()).model, enrichedAt: Date.now() };
+    await set("enrichments", enr);
+  }
+  if (newFolder) parentId = (await chrome.bookmarks.create({ parentId: newFolder.parentId, title: newFolder.title })).id;
+  if (id) {
+    const old = await chrome.bookmarks.get(id);
+    await chrome.bookmarks.update(id, { title, url });
+    if (old[0].parentId !== parentId) await chrome.bookmarks.move(id, { parentId });
+  } else {
+    await chrome.bookmarks.create({ parentId, title, url });
+  }
+  await set("lastFolderId", parentId);
+  return {};
+}
+
 chrome.runtime.onMessage.addListener((msg, sender, respond) => {
   const reply = (p) => p.then(respond, (e) => respond({ error: String(e) }));
   switch (msg.type) {
@@ -132,6 +194,18 @@ chrome.runtime.onMessage.addListener((msg, sender, respond) => {
       return true;
     case "ask":
       reply(ask(msg.q, msg.seq));
+      return true;
+    case "bookmarkState":
+      reply(bookmarkState(msg.url));
+      return true;
+    case "suggestFolder":
+      reply(suggestFolder(msg.page));
+      return true;
+    case "saveBookmark":
+      reply(saveBookmark(msg));
+      return true;
+    case "removeBookmark":
+      reply(chrome.bookmarks.remove(msg.id).then(() => ({})));
       return true;
     case "open":
       reply(openUrl(msg.url, msg.newTab, sender).then(() => ({})));
