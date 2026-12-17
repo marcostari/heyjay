@@ -2,6 +2,7 @@ import { flatten } from "./lib/bookmarks.js";
 import { get, set, getSettings, patchState } from "./lib/store.js";
 import { extractPage } from "./lib/extract.js";
 import { buildMessages, parseReply } from "./lib/enrich.js";
+import { buildAskMessages, parseAskReply } from "./lib/ask.js";
 import { search } from "./lib/search.js";
 
 const API_URL = "https://openrouter.ai/api/v1/chat/completions";
@@ -77,11 +78,60 @@ async function status() {
   };
 }
 
+async function ask(q, seq) {
+  const settings = await getSettings();
+  if (!settings.apiKey) return { seq, error: "Add an OpenRouter API key in Settings to ask questions." };
+  const items = await getIndex();
+  const res = await fetch(API_URL, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${settings.apiKey}`,
+      "Content-Type": "application/json",
+      "X-Title": "Bookmark Spotlight",
+    },
+    body: JSON.stringify({
+      model: settings.model,
+      messages: buildAskMessages(items, q),
+      plugins: [{ id: "web", engine: "exa", max_results: 5 }],
+      response_format: { type: "json_object" },
+      temperature: 0.2,
+    }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (res.status === 429) return { seq, error: "Rate limited, try again in a minute." };
+  if (!res.ok || data.error) return { seq, error: data.error?.message || `HTTP ${res.status}` };
+  const { answer, matches, suggestions } = parseAskReply(
+    data.choices?.[0]?.message?.content,
+    items.length,
+    items.map((i) => i.url)
+  );
+  const result = {
+    seq,
+    answer,
+    matches: matches.map(({ index, reason }) => {
+      const { url, title, domain, path, description, tags } = items[index];
+      return { url, title, domain, path, description, tags, reason };
+    }),
+    suggestions,
+  };
+  if (answer || result.matches.length || suggestions.length) await saveAsk(q, result);
+  return result;
+}
+
+async function saveAsk(q, { answer, matches, suggestions }) {
+  const key = q.trim().toLowerCase();
+  const rest = (await get("askHistory", [])).filter((h) => h.q.trim().toLowerCase() !== key);
+  await set("askHistory", [{ q, answer, matches, suggestions, at: Date.now() }, ...rest].slice(0, 10));
+}
+
 chrome.runtime.onMessage.addListener((msg, sender, respond) => {
   const reply = (p) => p.then(respond, (e) => respond({ error: String(e) }));
   switch (msg.type) {
     case "search":
       reply(getIndex().then((items) => ({ seq: msg.seq, results: search(items, msg.q) })));
+      return true;
+    case "ask":
+      reply(ask(msg.q, msg.seq));
       return true;
     case "open":
       reply(openUrl(msg.url, msg.newTab, sender).then(() => ({})));

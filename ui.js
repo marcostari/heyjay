@@ -8,10 +8,29 @@
   border:0;outline:0;background:transparent;color:inherit}
 .bs-input::placeholder{color:rgba(60,60,67,.4)}
 .bs-head{display:flex;align-items:center}
+.bs-hint{flex:none;display:flex;align-items:center;gap:6px;margin-right:4px;padding:4px 8px;border:0;border-radius:8px;
+  background:transparent;color:inherit;font:inherit;font-size:12px;opacity:.5;cursor:pointer;white-space:nowrap}
+.bs-hint[hidden]{display:none}
+.bs-hint:hover{opacity:.9;background:rgba(127,127,127,.15)}
+.bs-hint kbd{font:inherit;padding:1px 5px;border-radius:4px;background:rgba(127,127,127,.2)}
 .bs-gear{flex:none;display:grid;place-items:center;width:32px;height:32px;margin-right:12px;padding:0;border:0;border-radius:8px;
   background:transparent;color:inherit;opacity:.45;cursor:pointer}
 .bs-gear:hover{opacity:.9;background:rgba(127,127,127,.15)}
 .bs-gear svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.bs-pills{display:flex;gap:8px;padding:0 14px 10px;overflow-x:auto;scrollbar-width:none}
+.bs-pills::-webkit-scrollbar{display:none}
+.bs-pills:empty{display:none}
+.bs-pill{flex:none;max-width:260px;padding:4px 10px;border:0;border-radius:999px;font:inherit;font-size:12px;white-space:nowrap;
+  overflow:hidden;text-overflow:ellipsis;background:rgba(127,127,127,.15);color:inherit;cursor:pointer}
+.bs-pill:hover{background:rgba(127,127,127,.28)}
+.bs-pill.bs-active{background:#0a64d8;color:#fff}
+.bs-pills+.bs-answer{border-top:1px solid rgba(0,0,0,.1)}
+.bs-answer{padding:10px 20px 12px;font-size:13px;line-height:1.4}
+.bs-answer:empty{display:none}
+.bs-spin{display:inline-block;box-sizing:border-box;width:12px;height:12px;margin-right:8px;vertical-align:-1px;
+  border:2px solid currentColor;border-right-color:transparent;border-radius:50%;opacity:.6;animation:bs-spin .8s linear infinite}
+@keyframes bs-spin{to{transform:rotate(360deg)}}
+.bs-section{padding:6px 18px 2px;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;opacity:.5}
 .bs-list{max-height:424px;overflow-y:auto;margin:0;padding:0}
 .bs-list:not(:empty){padding:6px 0;border-top:1px solid rgba(0,0,0,.1)}
 .bs-row{display:flex;align-items:center;gap:12px;box-sizing:border-box;height:52px;margin:0 8px;padding:0 10px;border-radius:8px;cursor:default}
@@ -28,9 +47,17 @@
 @media (prefers-color-scheme:dark){
   .bs-panel{color:#f5f5f7;background:rgba(40,40,42,.8);border-color:rgba(255,255,255,.14)}
   .bs-input::placeholder{color:rgba(235,235,245,.35)}
+  .bs-pills+.bs-answer{border-top-color:rgba(255,255,255,.12)}
+  .bs-pill.bs-active{background:#0a84ff}
   .bs-list:not(:empty){border-top-color:rgba(255,255,255,.12)}
   .bs-row.bs-sel{background:#0a84ff}
 }`;
+
+  const STATUS_WORDS = [
+    "Rummaging through bookmarks…", "Dusting off old tabs…", "Asking around the web…", "Untangling folders…",
+    "Connecting the dots…", "Following the breadcrumbs…", "Shaking the link tree…", "Flipping through the web…",
+    "Herding browser tabs…", "Sniffing out good links…", "Digging through the archives…", "Consulting the hive mind…",
+  ];
 
   const faviconUrl = (url) =>
     chrome.runtime.getURL("/_favicon/") + "?pageUrl=" + encodeURIComponent(url) + "&size=32";
@@ -70,19 +97,26 @@
     gear.title = "Settings (⌘,)";
     gear.append(gearIcon());
     const head = el("div", "bs-head");
-    head.append(input, gear);
+    const hint = el("button", "bs-hint");
+    hint.append(el("kbd", "", "⇧↵"), "Ask");
+    hint.hidden = true;
+    head.append(input, hint, gear);
+    const pills = el("div", "bs-pills");
+    const answer = el("div", "bs-answer");
     const list = el("div", "bs-list");
-    panel.append(head, list);
+    panel.append(head, pills, answer, list);
     root.append(style, panel);
 
-    let results = [];
+    let rows = []; // selectable rows: {el, item}
     let sel = 0;
     let seq = 0;
+    let timer = 0;
+    let history = [];
 
     function select(i) {
-      list.children[sel]?.classList.remove("bs-sel");
+      rows[sel]?.el.classList.remove("bs-sel");
       sel = i;
-      const row = list.children[sel];
+      const row = rows[sel]?.el;
       if (row) {
         row.classList.add("bs-sel");
         row.scrollIntoView({ block: "nearest" });
@@ -100,47 +134,128 @@
       onClose();
     }
 
-    function render() {
-      list.replaceChildren(
-        ...results.map((r, i) => {
-          const row = el("div", "bs-row");
-          const icon = el("img");
-          icon.src = faviconUrl(r.url);
-          const main = el("div", "bs-main");
-          const line = el("div", "bs-line");
-          line.append(el("span", "bs-title", r.title), el("span", "bs-domain", r.domain));
-          main.append(line);
-          if (r.description) main.append(el("div", "bs-line bs-desc", r.description));
-          row.append(icon, main);
-          const folder = r.path[r.path.length - 1];
-          if (folder) row.append(el("div", "bs-folder", folder));
-          row.addEventListener("mousemove", () => i !== sel && select(i));
-          row.addEventListener("click", (e) => open(r, e.metaKey || e.ctrlKey));
-          return row;
-        })
-      );
+    function makeRow(r, second, folder) {
+      const row = el("div", "bs-row");
+      const icon = el("img");
+      icon.src = faviconUrl(r.url);
+      const main = el("div", "bs-main");
+      const line = el("div", "bs-line");
+      line.append(el("span", "bs-title", r.title), el("span", "bs-domain", r.domain));
+      main.append(line);
+      if (second) main.append(el("div", "bs-line bs-desc", second));
+      row.append(icon, main);
+      if (folder) row.append(el("div", "bs-folder", folder));
+      const i = rows.length;
+      rows.push({ el: row, item: r });
+      row.addEventListener("mousemove", () => i !== sel && select(i));
+      row.addEventListener("click", (e) => open(r, e.metaKey || e.ctrlKey));
+      return row;
+    }
+
+    // Replaces the list. Suggestions are shown under a non-selectable header.
+    function render(results, suggestions = []) {
+      rows = [];
+      const nodes = results.map((r) => makeRow(r, r.reason || r.description, r.path[r.path.length - 1]));
+      if (suggestions.length) {
+        nodes.push(el("div", "bs-section", "Suggestions"));
+        for (const s of suggestions) nodes.push(makeRow({ url: s.url, title: s.name, domain: s.domain }, s.reason));
+      }
+      list.replaceChildren(...nodes);
       sel = 0;
       select(0);
     }
 
+    function stopStatus() {
+      clearInterval(timer);
+      timer = 0;
+    }
+
+    function showAnswer(res) {
+      answer.textContent = res.answer || "No answer.";
+      render(res.matches || [], res.suggestions || []);
+    }
+
+    function renderPills(activeQ) {
+      pills.replaceChildren(
+        ...history.map((h) => {
+          const b = el("button", "bs-pill" + (h.q === activeQ ? " bs-active" : ""), h.q.length > 32 ? h.q.slice(0, 31) + "…" : h.q);
+          b.title = h.q;
+          b.addEventListener("click", () => {
+            ++seq;
+            stopStatus();
+            input.value = h.q;
+            hint.hidden = false;
+            showAnswer(h);
+            renderPills(h.q);
+            input.focus();
+          });
+          return b;
+        })
+      );
+    }
+
+    async function loadHistory(activeQ) {
+      history = (await chrome.storage.local.get("askHistory")).askHistory || [];
+      renderPills(activeQ);
+    }
+
     function query() {
       const mine = ++seq;
+      stopStatus();
+      if (pills.querySelector(".bs-active")) renderPills();
+      answer.replaceChildren();
       chrome.runtime.sendMessage({ type: "search", q: input.value, seq: mine }, (res) => {
         if (chrome.runtime.lastError || !res || res.seq !== seq) return;
-        results = res.results || [];
-        render();
+        render(res.results || []);
       });
     }
 
-    input.addEventListener("input", query);
+    function ask() {
+      const mine = ++seq;
+      stopStatus();
+      renderPills();
+      let word = "";
+      const tick = () => {
+        if (mine !== seq) return stopStatus();
+        const next = STATUS_WORDS.filter((w) => w !== word);
+        word = next[Math.floor(Math.random() * next.length)];
+        answer.replaceChildren(el("span", "bs-spin"), word);
+      };
+      tick();
+      timer = setInterval(tick, 1800);
+      render([]);
+      const q = input.value.trim();
+      chrome.runtime.sendMessage({ type: "ask", q, seq: mine }, (res) => {
+        if (mine !== seq) return;
+        stopStatus();
+        if (chrome.runtime.lastError || !res || res.error) {
+          answer.textContent = res?.error || "Could not reach the extension.";
+          return;
+        }
+        showAnswer(res);
+        loadHistory(q);
+      });
+    }
+
+    input.addEventListener("input", () => {
+      hint.hidden = !input.value.trim();
+      query();
+    });
+    hint.addEventListener("click", () => {
+      ask();
+      input.focus();
+    });
     input.addEventListener("keydown", (e) => {
       if (e.isComposing) return;
       if (e.key === "ArrowDown" || e.key === "ArrowUp") {
         e.preventDefault();
-        if (results.length) select((sel + (e.key === "ArrowDown" ? 1 : results.length - 1)) % results.length);
+        if (rows.length) select((sel + (e.key === "ArrowDown" ? 1 : rows.length - 1)) % rows.length);
+      } else if (e.key === "Enter" && e.shiftKey) {
+        e.preventDefault();
+        if (input.value.trim()) ask();
       } else if (e.key === "Enter") {
         e.preventDefault();
-        if (results[sel]) open(results[sel], e.metaKey || e.ctrlKey);
+        if (rows[sel]) open(rows[sel].item, e.metaKey || e.ctrlKey);
       } else if (e.key === "," && (e.metaKey || e.ctrlKey)) {
         e.preventDefault();
         openSettings();
@@ -152,6 +267,7 @@
 
     input.focus();
     query();
+    loadHistory();
   }
 
   globalThis.BookmarkSpotlightUI = { mount };
