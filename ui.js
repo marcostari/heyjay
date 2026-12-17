@@ -45,9 +45,18 @@
 .bs-compact>.bs-line+.bs-line{min-width:0;font-size:12px}
 .bs-empty{padding:8px 18px;font-size:13px}
 .bs-error{margin-top:10px;font-size:12px;color:#d70015}
+.bs-check{display:flex;align-items:center;gap:8px;margin-top:14px;padding:0;border:0;background:none;font:inherit;font-size:12px;
+  color:inherit;text-align:left;cursor:pointer}
+.bs-box{flex:none;display:grid;place-items:center;box-sizing:border-box;width:16px;height:16px;border-radius:4px;
+  border:1px solid rgba(127,127,127,.5);background:rgba(127,127,127,.1)}
+.bs-box svg{width:12px;height:12px;fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;visibility:hidden}
+.bs-check[aria-checked=true] .bs-box{background:#0a64d8;border-color:#0a64d8}
+.bs-check[aria-checked=true] .bs-box svg{visibility:visible}
+.bs-check:focus-visible{outline:0}
+.bs-check:focus-visible .bs-box{outline:2px solid #0a64d8;outline-offset:1px}
 .bs-error:empty{display:none}
 .bs-buttons{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
-.bs-buttons button,.bs-small{padding:6px 14px;border:0;border-radius:8px;font:inherit;font-size:13px;background:rgba(127,127,127,.15);color:inherit;cursor:pointer}
+.bs-buttons button,.bs-small{box-sizing:border-box;margin:0;padding:7px 14px;border:1px solid transparent;border-radius:8px;font:inherit;background:rgba(127,127,127,.15);color:inherit;cursor:pointer}
 .bs-buttons button:hover,.bs-small:hover{background:rgba(127,127,127,.28)}
 .bs-buttons .bs-primary{background:#0a64d8;color:#fff}
 .bs-buttons .bs-primary:hover{background:#0956bb}
@@ -98,6 +107,7 @@
   .bs-field input:focus,.bs-trail:focus{border-color:#0a84ff}
   .bs-error,.bs-buttons .bs-remove{color:#ff453a}
   .bs-buttons .bs-primary{background:#0a84ff}
+  .bs-check[aria-checked=true] .bs-box{background:#0a84ff;border-color:#0a84ff}
   .bs-buttons .bs-primary:hover{background:#3b9cff}
   .bs-list:not(:empty){border-top-color:rgba(255,255,255,.12)}
   .bs-row.bs-sel{background:#0a84ff}
@@ -448,7 +458,17 @@
       const buttons = el("div", "bs-buttons");
       if (bookmark) buttons.append(remove);
       buttons.append(cancel, save);
-      form.replaceChildren(el("div", "bs-form-title", bookmark ? "Edit bookmark" : "Add bookmark"), t.wrap, u.wrap, fwrap, error, buttons);
+      // Offered only when the bookmark is alone in a non-root folder.
+      // A button acting as a checkbox: the whole row toggles it, and it matches the panel's look.
+      const check = el("button", "bs-check");
+      check.type = "button";
+      check.setAttribute("role", "checkbox");
+      check.setAttribute("aria-checked", "false");
+      const box = el("span", "bs-box");
+      box.append(svgIcon([["path", { d: "M20 6 9 17l-5-5" }]]));
+      check.append(box, el("span", "", `Remove also deletes the folder "${segs(pathOf(bookmark?.parentId || "")).pop()}", which will be empty`));
+      check.addEventListener("click", () => check.setAttribute("aria-checked", String(check.getAttribute("aria-checked") !== "true")));
+      form.replaceChildren(el("div", "bs-form-title", bookmark ? "Edit bookmark" : "Add bookmark"), t.wrap, u.wrap, fwrap, ...(bookmark?.alone ? [check] : []), error, buttons);
       panel.classList.add("bs-editing");
       t.inp.focus();
       t.inp.select();
@@ -547,6 +567,8 @@
             }
           }
         };
+        // Starts from the selected folder's path, so deleting a level or typing " >" moves from there.
+        search.value = (pending ? [...pending.parents, pending.title] : segs(pathOf(folderId))).join(" > ");
         form.replaceChildren(view);
         render();
         search.focus();
@@ -572,7 +594,7 @@
 
       cancel.addEventListener("click", closeForm);
       remove.addEventListener("click", async () => {
-        await send({ type: "removeBookmark", id: bookmark.id });
+        await send({ type: "removeBookmark", id: bookmark.id, removeFolder: check.getAttribute("aria-checked") === "true" });
         onClose();
       });
       let saving = false;

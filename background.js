@@ -134,6 +134,10 @@ async function bookmarkState(url) {
   const fallbackId = list.some((f) => f.id === lastFolderId) ? lastFolderId : tree[0].children[0].id;
   const [found] = await chrome.bookmarks.search({ url });
   const bookmark = found ? { id: found.id, title: found.title, url: found.url, parentId: found.parentId } : null;
+  // Its folder can go with it when it holds nothing else and isn't a root (Bookmarks bar, Other bookmarks).
+  if (bookmark && !tree[0].children.some((r) => r.id === bookmark.parentId)) {
+    bookmark.alone = (await chrome.bookmarks.getChildren(bookmark.parentId)).length === 1;
+  }
   return { bookmark, folders: list, fallbackId };
 }
 
@@ -186,6 +190,14 @@ async function saveBookmark({ id, url, title, parentId, newFolder, enrichment })
   return {};
 }
 
+// With removeFolder, also deletes the folder; chrome.bookmarks.remove refuses a folder that isn't empty.
+async function removeBookmark({ id, removeFolder }) {
+  const [{ parentId }] = await chrome.bookmarks.get(id);
+  await chrome.bookmarks.remove(id);
+  if (removeFolder) await chrome.bookmarks.remove(parentId);
+  return {};
+}
+
 chrome.runtime.onMessage.addListener((msg, sender, respond) => {
   const reply = (p) => p.then(respond, (e) => respond({ error: String(e) }));
   switch (msg.type) {
@@ -205,7 +217,7 @@ chrome.runtime.onMessage.addListener((msg, sender, respond) => {
       reply(saveBookmark(msg));
       return true;
     case "removeBookmark":
-      reply(chrome.bookmarks.remove(msg.id).then(() => ({})));
+      reply(removeBookmark(msg));
       return true;
     case "open":
       reply(openUrl(msg.url, msg.newTab, sender).then(() => ({})));
