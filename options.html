@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Bookmark Spotlight</title>
+<style>
+  body{font:14px/1.4 -apple-system,system-ui,sans-serif;max-width:520px;margin:32px auto;padding:0 16px;color-scheme:light dark}
+  label{display:block;margin:16px 0 4px;font-weight:500}
+  input,textarea{box-sizing:border-box;width:100%;padding:6px 8px;font:inherit}
+  .row{display:flex;gap:8px;margin-top:16px}
+  #status{margin-top:24px}
+  #error{color:#d33}
+</style>
+</head>
+<body>
+<label for="apiKey">OpenRouter API key</label>
+<input id="apiKey" type="password" autocomplete="off">
+<label for="models">Models (one per line, extra lines are fallbacks)</label>
+<textarea id="models" rows="3"></textarea>
+<label for="batchSize">Batch size</label>
+<input id="batchSize" type="number" min="1" max="50">
+
+<div id="status"><div id="progress"></div><div id="error"></div></div>
+<div class="row">
+  <button id="describe">Describe now</button>
+  <button id="redo">Redo all</button>
+  <button id="shortcuts">Shortcuts</button>
+</div>
+<script src="options.js" type="module"></script>
+</body>
+</html>

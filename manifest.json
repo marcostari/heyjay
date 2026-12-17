@@ -1,0 +1,20 @@
+{
+  "manifest_version": 3,
+  "name": "Bookmark Spotlight",
+  "version": "0.1.0",
+  "description": "Spotlight-style search over your bookmarks, with AI-generated descriptions and tags.",
+  "permissions": ["bookmarks", "storage", "scripting", "alarms", "favicon"],
+  "host_permissions": ["<all_urls>"],
+  "background": { "service_worker": "background.js", "type": "module" },
+  "action": { "default_popup": "popup.html", "default_title": "Search bookmarks" },
+  "options_page": "options.html",
+  "commands": {
+    "open-search": {
+      "suggested_key": { "default": "Ctrl+Shift+B", "mac": "Command+Shift+B" },
+      "description": "Search bookmarks"
+    }
+  },
+  "web_accessible_resources": [
+    { "resources": ["_favicon/*"], "matches": ["<all_urls>"] }
+  ]
+}
