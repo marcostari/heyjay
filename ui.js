@@ -38,6 +38,10 @@
 @keyframes bs-spin{to{transform:rotate(360deg)}}
 .bs-section{padding:6px 18px 2px;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;opacity:.5}
 .bs-list{max-height:424px;overflow-y:auto;overscroll-behavior:contain;margin:0;padding:0}
+.bs-list::-webkit-scrollbar{width:12px}
+.bs-list::-webkit-scrollbar-track{background:transparent}
+.bs-list::-webkit-scrollbar-thumb{background:rgba(127,127,127,.45) padding-box;border:3px solid transparent;border-radius:6px}
+.bs-list::-webkit-scrollbar-thumb:hover{background-color:rgba(127,127,127,.7)}
 .bs-list:not(:empty){padding:6px 0;border-top:1px solid rgba(0,0,0,.1)}
 .bs-row{display:flex;align-items:center;gap:12px;box-sizing:border-box;height:52px;margin:0 8px;padding:0 10px;border-radius:8px;cursor:default}
 .bs-row img{width:24px;height:24px;flex:none;border-radius:4px}
