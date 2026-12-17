@@ -6,6 +6,7 @@ import { search } from "./lib/search.js";
 
 const API_URL = "https://openrouter.ai/api/v1/chat/completions";
 const MAX_ATTEMPTS = 3;
+const BATCH_SIZE = 10;
 const LOCK_MS = 90_000;
 
 // ---- index: bookmarks merged with enrichments and opens ----
@@ -70,6 +71,8 @@ async function status() {
     hasKey: !!settings.apiKey,
     pausedUntil: state.pausedUntil || 0,
     lastError: state.lastError || "",
+    running: (state.lockUntil || 0) > Date.now(),
+    stopped: !!state.stopped,
   };
 }
 
@@ -89,8 +92,14 @@ chrome.runtime.onMessage.addListener((msg, sender, respond) => {
       // Retry failures and clear any pause.
       reply(retryFailed().then(() => { runEnrichment(); return {}; }));
       return true;
+    case "stop":
+      reply(patchState({ stopped: true }).then(() => { runCtl?.abort(); return {}; }));
+      return true;
+    case "settings":
+      reply(chrome.runtime.openOptionsPage().then(() => ({})));
+      return true;
     case "redo":
-      reply(set("enrichments", {}).then(() => patchState({ pausedUntil: 0, lastError: "" })).then(() => { runEnrichment(); return {}; }));
+      reply(set("enrichments", {}).then(() => patchState({ pausedUntil: 0, lastError: "", stopped: false })).then(() => { runEnrichment(); return {}; }));
       return true;
   }
 });
@@ -98,7 +107,7 @@ chrome.runtime.onMessage.addListener((msg, sender, respond) => {
 // ---- command ----
 
 chrome.commands.onCommand.addListener(async (command) => {
-  if (command !== "open-search") return;
+  if (command !== "open-launcher") return;
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   try {
     await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ["ui.js", "overlay.js"] });
@@ -113,15 +122,13 @@ async function retryFailed() {
   const enr = await get("enrichments", {});
   for (const url in enr) if (!enr[url].description) delete enr[url];
   await set("enrichments", enr);
-  await patchState({ pausedUntil: 0, lastError: "" });
+  await patchState({ pausedUntil: 0, lastError: "", stopped: false });
 }
 
-async function fetchPage(url) {
-  const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), 8000);
+async function fetchPage(url, signal) {
   try {
     // No cookies: pages are described as a logged-out visitor sees them.
-    const res = await fetch(url, { signal: ctrl.signal, credentials: "omit" });
+    const res = await fetch(url, { signal: AbortSignal.any([signal, AbortSignal.timeout(8000)]), credentials: "omit" });
     if (!res.ok || !/html/i.test(res.headers.get("content-type") || "")) return null;
     const reader = res.body.getReader();
     const decoder = new TextDecoder();
@@ -137,8 +144,6 @@ async function fetchPage(url) {
     return extractPage(html);
   } catch {
     return null;
-  } finally {
-    clearTimeout(timer);
   }
 }
 
@@ -153,11 +158,12 @@ function resetTime(res) {
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // Describes one batch. Returns false when the loop should stop (paused or failed).
-async function processBatch(batch, settings) {
-  const pages = await Promise.all(batch.map((b) => fetchPage(b.url)));
+async function processBatch(batch, settings, signal) {
+  const pages = await Promise.all(batch.map((b) => fetchPage(b.url, signal)));
   const items = batch.map((b, i) => ({ id: String(i + 1), url: b.url, title: b.title, path: b.path, page: pages[i] }));
 
   const res = await fetch(API_URL, {
+    signal,
     method: "POST",
     headers: {
       Authorization: `Bearer ${settings.apiKey}`,
@@ -165,7 +171,7 @@ async function processBatch(batch, settings) {
       "X-Title": "Bookmark Spotlight",
     },
     body: JSON.stringify({
-      models: settings.models,
+      model: settings.model,
       messages: buildMessages(items),
       response_format: { type: "json_object" },
       temperature: 0.2,
@@ -176,6 +182,7 @@ async function processBatch(batch, settings) {
     return false;
   }
   const data = await res.json().catch(() => ({}));
+  signal.throwIfAborted(); // a stop while reading the reply is a stop, not a failed batch
   if (!res.ok || data.error) {
     throw new Error(data.error?.message || `HTTP ${res.status}`);
   }
@@ -185,7 +192,7 @@ async function processBatch(batch, settings) {
   const now = Date.now();
   for (const it of items) {
     if (it.id in results) {
-      enr[it.url] = { ...results[it.id], model: data.model || settings.models[0], enrichedAt: now };
+      enr[it.url] = { ...results[it.id], model: data.model || settings.model, enrichedAt: now };
     } else {
       enr[it.url] = { attempts: (enr[it.url]?.attempts || 0) + 1, lastError: "Missing from model reply" };
     }
@@ -196,6 +203,7 @@ async function processBatch(batch, settings) {
 }
 
 let running = false;
+let runCtl = null; // aborts the run in progress
 
 async function runEnrichment() {
   if (running) return;
@@ -205,19 +213,20 @@ async function runEnrichment() {
     running = false;
     return;
   }
+  runCtl = new AbortController();
   try {
     while (true) {
       const settings = await getSettings();
-      const { pausedUntil = 0 } = await get("state", {});
-      if (!settings.apiKey || pausedUntil > Date.now()) break;
+      const { pausedUntil = 0, stopped } = await get("state", {});
+      if (!settings.apiKey || pausedUntil > Date.now() || stopped) break;
       const pending = (await loadItems()).filter((i) => !i.description && i.attempts < MAX_ATTEMPTS);
       if (!pending.length) break;
       await patchState({ lockUntil: Date.now() + LOCK_MS, lastRunAt: Date.now() });
       let ok;
       try {
-        ok = await processBatch(pending.slice(0, settings.batchSize), settings);
+        ok = await processBatch(pending.slice(0, BATCH_SIZE), settings, runCtl.signal);
       } catch (e) {
-        await patchState({ lastError: e.message });
+        if (!runCtl.signal.aborted) await patchState({ lastError: e.message });
         break;
       }
       if (!ok) break;
@@ -225,12 +234,18 @@ async function runEnrichment() {
     }
   } finally {
     await patchState({ lockUntil: 0 });
+    runCtl = null;
     running = false;
   }
 }
 
-chrome.runtime.onInstalled.addListener(() => { chrome.alarms.create("enrich", { periodInMinutes: 1 }); runEnrichment(); });
-chrome.runtime.onStartup.addListener(() => { chrome.alarms.create("enrich", { periodInMinutes: 1 }); runEnrichment(); });
+// Nothing can be running at install or browser start, so a stored lock is stale.
+function boot() {
+  chrome.alarms.create("enrich", { periodInMinutes: 1 });
+  patchState({ lockUntil: 0 }).then(runEnrichment);
+}
+chrome.runtime.onInstalled.addListener(boot);
+chrome.runtime.onStartup.addListener(boot);
 chrome.alarms.onAlarm.addListener((a) => { if (a.name === "enrich") runEnrichment(); });
 chrome.storage.onChanged.addListener((changes) => { if (changes.settings) runEnrichment(); });
 

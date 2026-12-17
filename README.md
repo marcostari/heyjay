@@ -10,19 +10,27 @@ A Spotlight-style search over your Chrome bookmarks. An LLM (via OpenRouter) des
 ## Set up
 
 1. Open the extension's options page (Details → Extension options).
-2. Paste your OpenRouter API key. The default model is `deepseek/deepseek-v4.1-flash-1214`; extra lines in the models field act as fallbacks.
+2. Paste your OpenRouter API key. Optionally pick another model; the default is `deepseek/deepseek-v4.1-flash-1214`.
 3. Click **Describe now**. Progress is shown on the same page; descriptions also run automatically in the background.
 
 Search works without a key, on title, URL and folder.
 
 ## Use
 
-Press `Command+Shift+B` (`Ctrl+Shift+B` elsewhere). Arrows select, Enter opens in the current tab, `Command+Enter` in a new tab, Esc closes. On pages where Chrome blocks extensions (`chrome://`, new tab page, Web Store) the search opens as a popup instead.
+Press `Command+Shift+Space` (`Ctrl+Shift+Space` elsewhere). Arrows select, Enter opens in the current tab, `Command+Enter` in a new tab, Esc closes. The gear (or `Command+,`) opens the settings. On pages where Chrome blocks extensions (`chrome://`, new tab page, Web Store) the search opens as a popup instead.
 
 ## Change the shortcut
 
-`Command+Shift+B` normally toggles Chrome's bookmarks bar, so Chrome may not assign it to the extension. If the shortcut does nothing, set it at `chrome://extensions/shortcuts` (or use the **Shortcuts** button in the options page).
+Click the shortcut in the settings page, or open `chrome://extensions/shortcuts`.
 
 ## Tests
 
 `npm test` (or `node --test tests/*.test.js`). No dependencies to install.
+
+To check description quality on real bookmarks (after changing the prompt or model), export your bookmarks from Chrome (bookmark manager → ⋮ → Export bookmarks), copy `.env.example` to `.env` with your OpenRouter key, and run:
+
+```
+npm run try -- ~/Downloads/bookmarks.html --sample 20 --query "vector db" --query "scrape a website"
+```
+
+It describes a random sample with the extension's prompt, prints the results and the cost, then runs the queries over all your bookmarks. `--model` tries a different model.

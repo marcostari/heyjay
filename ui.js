@@ -7,6 +7,11 @@
 .bs-input{display:block;box-sizing:border-box;width:100%;margin:0;padding:18px 20px;font:inherit;font-size:21px;
   border:0;outline:0;background:transparent;color:inherit}
 .bs-input::placeholder{color:rgba(60,60,67,.4)}
+.bs-head{display:flex;align-items:center}
+.bs-gear{flex:none;display:grid;place-items:center;width:32px;height:32px;margin-right:12px;padding:0;border:0;border-radius:8px;
+  background:transparent;color:inherit;opacity:.45;cursor:pointer}
+.bs-gear:hover{opacity:.9;background:rgba(127,127,127,.15)}
+.bs-gear svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .bs-list{max-height:424px;overflow-y:auto;margin:0;padding:0}
 .bs-list:not(:empty){padding:6px 0;border-top:1px solid rgba(0,0,0,.1)}
 .bs-row{display:flex;align-items:center;gap:12px;box-sizing:border-box;height:52px;margin:0 8px;padding:0 10px;border-radius:8px;cursor:default}
@@ -37,6 +42,21 @@
     return e;
   }
 
+  // Built with DOM calls, not innerHTML, so pages with Trusted Types don't block it.
+  function gearIcon() {
+    const ns = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(ns, "svg");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    const path = document.createElementNS(ns, "path");
+    path.setAttribute("d", "M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z");
+    const circle = document.createElementNS(ns, "circle");
+    circle.setAttribute("cx", "12");
+    circle.setAttribute("cy", "12");
+    circle.setAttribute("r", "3");
+    svg.append(path, circle);
+    return svg;
+  }
+
   function mount(root, { onClose }) {
     const style = el("style");
     style.textContent = CSS;
@@ -46,8 +66,13 @@
     input.placeholder = "Search bookmarks";
     input.spellcheck = false;
     input.autocomplete = "off";
+    const gear = el("button", "bs-gear");
+    gear.title = "Settings (⌘,)";
+    gear.append(gearIcon());
+    const head = el("div", "bs-head");
+    head.append(input, gear);
     const list = el("div", "bs-list");
-    panel.append(input, list);
+    panel.append(head, list);
     root.append(style, panel);
 
     let results = [];
@@ -63,6 +88,12 @@
         row.scrollIntoView({ block: "nearest" });
       }
     }
+
+    function openSettings() {
+      chrome.runtime.sendMessage({ type: "settings" });
+      onClose();
+    }
+    gear.addEventListener("click", openSettings);
 
     function open(r, newTab) {
       chrome.runtime.sendMessage({ type: "open", url: r.url, newTab });
@@ -110,6 +141,9 @@
       } else if (e.key === "Enter") {
         e.preventDefault();
         if (results[sel]) open(results[sel], e.metaKey || e.ctrlKey);
+      } else if (e.key === "," && (e.metaKey || e.ctrlKey)) {
+        e.preventDefault();
+        openSettings();
       } else if (e.key === "Escape") {
         e.preventDefault();
         onClose();

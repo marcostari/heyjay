@@ -1,37 +1,81 @@
-import { getSettings, set } from "./lib/store.js";
+import { DEFAULT_SETTINGS, getSettings, set } from "./lib/store.js";
 
 const $ = (id) => document.getElementById(id);
 const send = (type) => chrome.runtime.sendMessage({ type });
 
 const s = await getSettings();
 $("apiKey").value = s.apiKey;
-$("models").value = s.models.join("\n");
-$("batchSize").value = s.batchSize;
+$("model").value = s.model;
 
 async function save() {
-  const models = $("models").value.split("\n").map((m) => m.trim()).filter(Boolean);
-  const batchSize = Math.max(1, Math.min(50, parseInt($("batchSize").value, 10) || 10));
-  await set("settings", { ...(await getSettings()), apiKey: $("apiKey").value.trim(), models: models.length ? models : s.models, batchSize });
+  await set("settings", { ...(await getSettings()), apiKey: $("apiKey").value.trim(), model: $("model").value.trim() || DEFAULT_SETTINGS.model });
 }
-for (const id of ["apiKey", "models", "batchSize"]) $(id).addEventListener("change", save);
+for (const id of ["apiKey", "model"]) $(id).addEventListener("change", save);
+
+// Busy right after a click too, before the worker has taken its lock.
+let busyUntil = 0;
+function setBusy(busy) {
+  $("describe").disabled = busy;
+  $("describe").classList.toggle("busy", busy);
+  $("describeLabel").textContent = busy ? "Describing…" : "Describe now";
+}
 
 async function refresh() {
   const st = await send("status");
+  setBusy(st.running || Date.now() < busyUntil);
+  $("stop").hidden = !st.running;
   let text = `${st.done} of ${st.total} described`;
   if (st.failed) text += `, ${st.failed} failed`;
-  $("progress").textContent = text;
+  if (st.stopped && !st.running) text += " · stopped";
+  $("progressText").textContent = text;
+  $("bar").max = st.total || 1;
+  $("bar").value = st.done;
   const paused = st.pausedUntil > Date.now() ? `Paused until ${new Date(st.pausedUntil).toLocaleTimeString()}. ` : "";
   $("error").textContent = paused + (st.hasKey ? st.lastError : "Add an API key to start describing bookmarks.");
 }
 
-$("describe").addEventListener("click", async () => { await save(); await send("describe"); refresh(); });
+$("describe").addEventListener("click", async () => {
+  busyUntil = Date.now() + 2500;
+  setBusy(true);
+  await save();
+  await send("describe");
+  refresh();
+});
+$("stop").addEventListener("click", async () => {
+  await send("stop");
+  refresh();
+});
 $("redo").addEventListener("click", async () => {
   if (!confirm("Describe all bookmarks again?")) return;
   await save();
   await send("redo");
   refresh();
 });
-$("shortcuts").addEventListener("click", () => chrome.tabs.create({ url: "chrome://extensions/shortcuts" }));
+
+const perM = (v) => String(+(Number(v) * 1e6).toFixed(3));
+async function loadModels() {
+  try {
+    const { data } = await (await fetch("https://openrouter.ai/api/v1/models")).json();
+    for (const m of data) {
+      if (!m.supported_parameters?.includes("response_format")) continue;
+      const { prompt, completion } = m.pricing;
+      const o = document.createElement("option");
+      o.value = m.id;
+      o.label = +prompt === 0 && +completion === 0 ? "free" : `$${perM(prompt)} in / $${perM(completion)} out per 1M tokens`;
+      $("modelList").append(o);
+    }
+  } catch {}
+}
+
+async function showShortcut() {
+  const cmd = (await chrome.commands.getAll()).find((c) => c.name === "open-launcher");
+  $("shortcut").textContent = cmd?.shortcut || "Not set";
+}
+$("shortcut").addEventListener("click", () => chrome.tabs.create({ url: "chrome://extensions/shortcuts" }));
+window.addEventListener("focus", showShortcut);
+
+loadModels();
+showShortcut();
 
 refresh();
 setInterval(refresh, 2000);

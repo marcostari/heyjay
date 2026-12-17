@@ -15,21 +15,22 @@ Out (later): embedding/semantic search, "ask" mode, sync, saving non-link conten
 - **Enrichments** are stored in `chrome.storage.local`, keyed by URL so they survive moving or re-creating a bookmark:
   `{ description, tags[], uses[], model, enrichedAt }`, or `{ attempts, lastError }` while failing.
 - **Opens**: `url → { count, last }`, recorded when a result is opened from the search.
-- **Settings**: `apiKey`, `models[]` (default `["deepseek/deepseek-v4.1-flash-1214"]`; more entries act as fallbacks), `batchSize` (default 10).
-- **Enrichment state**: `pausedUntil`, `lastError`, `lastRunAt`.
+- **Settings**: `apiKey`, `model` (default `deepseek/deepseek-v4.1-flash-1214`).
+- **Enrichment state**: `pausedUntil`, `lastError`, `lastRunAt`, `lockUntil`, `stopped`.
 
 ## Enrichment (background service worker)
 
 - Pending = indexed bookmarks with no enrichment, excluding those that failed 3 times. Nothing runs without an API key; search still works on title, URL and folder.
-- Takes `batchSize` bookmarks at a time. For each, fetches the page (8 s timeout, HTML only, first ~300 KB) and extracts title, meta/og description, the first few h1/h2, and ~1000 chars of visible text. Regex based (no DOM in a service worker). A failed fetch (login page, 403, timeout) is not an error: the item is sent with title, URL and folder only.
-- One OpenRouter call per batch: `POST https://openrouter.ai/api/v1/chat/completions` with `models` (fallback list), `response_format: {type: "json_object"}`, low temperature. The model returns `{"items":[{"id","description","tags","uses"}]}`.
+- Takes 10 bookmarks at a time. For each, fetches the page (8 s timeout, HTML only, first ~300 KB) and extracts title, meta/og description, the first few h1/h2, and ~1000 chars of visible text. Regex based (no DOM in a service worker). A failed fetch (login page, 403, timeout) is not an error: the item is sent with title, URL and folder only.
+- One OpenRouter call per batch: `POST https://openrouter.ai/api/v1/chat/completions` with `model`, `response_format: {type: "json_object"}`, low temperature. The model returns `{"items":[{"id","description","tags","uses"}]}`.
   - description: one plain sentence saying what it is, ≤ 140 chars, no marketing.
   - tags: 4–8 lowercase keywords, including category and common synonyms/abbreviations ("vector db", "vector database").
   - uses: 2–5 short task phrases a developer would type when looking for it ("scrape a website", "send transactional email").
   - For a login, sign-up, dashboard or app URL of a product or service, describe the product itself, not the login page. Only articles, guides, docs pages, repositories and specific sites the user manages (e.g. a client's WordPress admin) are described as that specific page.
   - The folder is a hint about context; folder names and generic words (tools, infra, knowledge, resources) are not copied into tags unless they describe the item.
 - Parsing is tolerant (JSON inside code fences or prose) and validates/clamps each field. Items missing from the reply count as a failed attempt.
-- Requests run one at a time, at least 1 s apart. On HTTP 429 pause until the reset time from the response (or 60 s) and resume later. A single lock prevents concurrent runs.
+- Requests run one at a time, at least 1 s apart. On HTTP 429 pause until the reset time from the response (or 60 s) and resume later. A single lock (`lockUntil`, expires after 90 s so a killed worker doesn't block runs) prevents concurrent runs; install and browser startup clear it first, since nothing can be running then.
+- "Stop" sets `stopped` and aborts the run in progress (OpenRouter and page fetches) without recording an error or a failed attempt. While `stopped`, no run starts from any trigger; "Describe now" and "Redo all" clear it.
 - Triggers: install, browser startup, bookmark created/changed, a `chrome.alarms` alarm every minute (no-op when nothing is pending or paused), and "Describe now" in options.
 
 ## Search (pure function, runs in the service worker)
@@ -43,12 +44,12 @@ Out (later): embedding/semantic search, "ask" mode, sync, saving non-link conten
 
 ## UI
 
-- Shortcut command `open-search`, suggested `Command+Shift+B` on Mac (`Ctrl+Shift+B` elsewhere); changeable in `chrome://extensions/shortcuts`.
+- Shortcut command `open-launcher`, suggested `Command+Shift+Space` on Mac (`Ctrl+Shift+Space` elsewhere); changeable in `chrome://extensions/shortcuts`.
 - On the shortcut the worker injects the overlay into the active tab (`chrome.scripting`), which toggles it if already open. On pages where injection is blocked (`chrome://`, new tab page, Web Store) it opens the same UI as the toolbar popup (`chrome.action.openPopup()`).
 - Overlay: full-screen host in a Shadow DOM so page CSS can't leak in or out; dimmed backdrop; centered panel ~680 px wide near the top, rounded, follows the system light/dark theme. Large input; results with favicon (Chrome's `_favicon` endpoint), title, domain, description on a second line, and the last folder name. ~8 rows visible, scrolls.
-- Keys: ↑/↓ select, Enter opens in the current tab, ⌘Enter in a new tab, Esc or backdrop click closes. Keystrokes don't reach the page while open. Out-of-order search replies are ignored.
+- Keys: ↑/↓ select, Enter opens in the current tab, ⌘Enter in a new tab, Esc or backdrop click closes, ⌘, or the gear at the right of the input opens the settings page (through the worker, since content scripts can't). Keystrokes don't reach the page while open. Out-of-order search replies are ignored.
 - The same UI module mounts in the overlay and in the popup.
-- Options page: API key, models, batch size; progress ("N of M described"), last error or pause time; "Describe now" and "Redo all"; a button that opens the shortcuts page.
+- Settings (options page): macOS System Settings style, light and dark, in two cards. Search: the current shortcut as a single keycap button ("Not set" when empty) that opens `chrome://extensions/shortcuts` and is re-read on window focus. AI descriptions: API key (with a "Get a key" link to OpenRouter); model, a text input with a datalist of OpenRouter models that support `response_format`, loaded from the public `GET /api/v1/models` (labelled with price per 1M tokens; plain text input if the fetch fails); progress bar with "N of M described", last error or pause time; "Stop" (shown only while running), "Describe now" (disabled with a spinner and "Describing…" while the enrichment lock is held) and "Redo all". Progress reads "· stopped" when stopped and idle. Each setting has a one-line description. Changes save on change; status refreshes every 2 s.
 
 ## Layout
 

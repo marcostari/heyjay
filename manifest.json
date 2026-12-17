@@ -9,9 +9,9 @@
   "action": { "default_popup": "popup.html", "default_title": "Search bookmarks" },
   "options_page": "options.html",
   "commands": {
-    "open-search": {
-      "suggested_key": { "default": "Ctrl+Shift+B", "mac": "Command+Shift+B" },
-      "description": "Search bookmarks"
+    "open-launcher": {
+      "suggested_key": { "default": "Ctrl+Shift+Space", "mac": "Command+Shift+Space" },
+      "description": "Open launcher"
     }
   },
   "web_accessible_resources": [
