@@ -58,6 +58,7 @@
 .bs-buttons{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
 .bs-buttons button,.bs-small{box-sizing:border-box;margin:0;padding:7px 14px;border:1px solid transparent;border-radius:8px;font:inherit;background:rgba(127,127,127,.15);color:inherit;cursor:pointer}
 .bs-buttons button:hover,.bs-small:hover{background:rgba(127,127,127,.28)}
+.bs-buttons button:focus-visible{outline:2px solid #0a64d8;outline-offset:2px}
 .bs-buttons .bs-primary{background:#0a64d8;color:#fff}
 .bs-buttons .bs-primary:hover{background:#0956bb}
 .bs-buttons .bs-remove{margin-right:auto;color:#d70015}
@@ -163,6 +164,8 @@
     ["path", { d: "M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" }],
     ["circle", { cx: 12, cy: 12, r: 3 }],
   ]);
+  const editIcon = () => svgIcon([["path", { d: "M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z" }]]);
+  const trashIcon = () => svgIcon([["path", { d: "M3 6h18" }], ["path", { d: "M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" }], ["path", { d: "M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" }]]);
   const bookmarkIcon = () => svgIcon([["path", { d: "m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z" }]]);
   const folderIcon = () => svgIcon([["path", { d: "M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z" }]]);
   const chevronIcon = () => {
@@ -264,6 +267,7 @@
     gear.addEventListener("click", openSettings);
 
     function open(r, newTab) {
+      if (r.action) return r.action();
       chrome.runtime.sendMessage({ type: "open", url: r.url, newTab });
       onClose();
     }
@@ -291,7 +295,7 @@
     // Replaces the list. Suggestions are shown under a non-selectable header.
     function render(results, suggestions = []) {
       rows = [];
-      const nodes = results.map((r) => makeRow(r, r.reason || r.description, r.path[r.path.length - 1]));
+      const nodes = results.map((r) => (r.action ? makeRow(r, r.description, "", r.icon()) : makeRow(r, r.reason || r.description, r.path[r.path.length - 1])));
       if (suggestions.length) {
         nodes.push(el("div", "bs-section", "Suggestions"));
         for (const s of suggestions) nodes.push(makeRow({ url: s.url, title: s.name, domain: s.domain }, s.reason, "", globeIcon()));
@@ -356,7 +360,7 @@
       answer.replaceChildren();
       chrome.runtime.sendMessage({ type: "search", q: input.value, seq: mine }, (res) => {
         if (chrome.runtime.lastError || !res || res.seq !== seq) return;
-        render(res.results || []);
+        render([...actionRows(input.value), ...(res.results || [])]);
       });
     }
 
@@ -407,12 +411,35 @@
       const state = p?.url && (await send({ type: "bookmarkState", url: p.url }));
       return state && !state.error ? { page: p, state } : null;
     })();
+    let pageCtx = null; // ready's result, for the action rows
     ready.then((ctx) => {
+      pageCtx = ctx;
       if (!ctx) return;
       mark.hidden = false;
       mark.classList.toggle("bs-on", !!ctx.state.bookmark);
       mark.title = ctx.state.bookmark ? "Edit bookmark" : "Add bookmark";
     });
+
+    // Action rows: at least 3 letters of a word below, as the whole query, put an action first in the results.
+    const ADD = ["add", "save", "bookmark"];
+    const EDIT = ["edit", "move", "rename"];
+    const REMOVE = ["remove", "delete"];
+    function actionRows(text) {
+      const q = text.trim().toLowerCase();
+      if (q.length < 3 || !pageCtx) return [];
+      const hit = (words) => words.some((w) => w.startsWith(q));
+      const { bookmark, folders } = pageCtx.state;
+      const trail = () => {
+        const s = (folders.find((f) => f.id === bookmark.parentId)?.path || "").split(" / ");
+        return (s.length > 1 && s[0] === folders[0]?.path ? s.slice(1) : s).join(" › ");
+      };
+      const row = (title, description, icon, action) => ({ title, domain: "", description, icon, action });
+      if (!bookmark) return hit(ADD) ? [row("Add this page to bookmarks", pageCtx.page.title, bookmarkIcon, () => openForm())] : [];
+      const out = [];
+      if (hit(ADD) || hit(EDIT)) out.push(row("Edit bookmark", trail(), editIcon, () => openForm()));
+      if (hit(REMOVE)) out.push(row("Remove bookmark", trail(), trashIcon, () => openForm(true)));
+      return out;
+    }
 
     function closeForm() {
       editing = false;
@@ -422,7 +449,8 @@
       input.focus();
     }
 
-    async function openForm() {
+    // With focusRemove (the Remove action row), the Remove button starts focused, so Enter confirms.
+    async function openForm(focusRemove) {
       const ctx = await ready;
       if (!ctx || editing) return;
       const { bookmark, folders, fallbackId } = ctx.state;
@@ -494,6 +522,7 @@
       panel.classList.add("bs-editing");
       t.inp.focus();
       t.inp.select();
+      if (focusRemove && bookmark) remove.focus();
 
       let enrichment = null;
       let touched = false;
