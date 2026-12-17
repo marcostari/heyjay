@@ -69,7 +69,8 @@
 .bs-pill{flex:none;position:relative;display:flex;max-width:260px;padding:4px 10px;border:0;border-radius:999px;font:inherit;font-size:12px;white-space:nowrap;
   background:rgba(127,127,127,.15);color:inherit;cursor:pointer}
 .bs-pill-q{min-width:0;overflow:hidden;text-overflow:ellipsis}
-.bs-x{position:absolute;right:5px;top:50%;width:14px;height:14px;margin-top:-7px;border-radius:50%;line-height:14px;text-align:center;opacity:0}
+.bs-x{position:absolute;right:5px;top:50%;display:grid;place-items:center;width:14px;height:14px;margin-top:-7px;border-radius:50%;opacity:0}
+.bs-x svg{width:8px;height:8px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round}
 .bs-pill:hover .bs-x{opacity:.6}
 .bs-pill:hover .bs-pill-q{-webkit-mask-image:linear-gradient(to left,transparent 18px,#000 32px);mask-image:linear-gradient(to left,transparent 18px,#000 32px)}
 .bs-pill .bs-x:hover{opacity:1;background:rgba(127,127,127,.35)}
@@ -319,12 +320,13 @@
       pills.replaceChildren(
         ...history.map((h) => {
           const b = el("button", "bs-pill" + (h.q === activeQ ? " bs-active" : ""));
-          const x = el("span", "bs-x", "×");
+          const x = el("span", "bs-x");
+          x.append(svgIcon([["path", { d: "M18 6 6 18" }], ["path", { d: "m6 6 12 12" }]]));
           x.title = "Remove";
           b.append(el("span", "bs-pill-q", h.q.length > 32 ? h.q.slice(0, 31) + "…" : h.q), x);
           b.title = h.q;
           b.addEventListener("click", async (e) => {
-            if (e.target === x) {
+            if (x.contains(e.target)) {
               history = ((await chrome.storage.local.get("askHistory")).askHistory || []).filter((o) => o.q !== h.q);
               await chrome.storage.local.set({ askHistory: history });
               if (h.q === activeQ) {
