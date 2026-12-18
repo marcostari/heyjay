@@ -12,7 +12,7 @@
 	host.id = ID;
 	host.style.cssText =
 		"all:initial;position:fixed;inset:0;z-index:2147483647;";
-	const shadow = host.attachShadow({ mode: "open" });
+	const shadow = host.attachShadow({ mode: "closed" });
 
 	const style = document.createElement("style");
 	style.textContent = `
