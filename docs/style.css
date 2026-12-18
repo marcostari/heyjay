@@ -181,7 +181,7 @@ h3 {
 	justify-content: center;
 	flex-wrap: wrap;
 	gap: 12px;
-	margin-top: 32px;
+	margin-top: 44px;
 }
 .button {
 	display: inline-block;
@@ -203,9 +203,53 @@ h3 {
 	box-shadow: 0 8px 24px rgba(27, 15, 143, 0.15);
 }
 .small {
-	margin-top: 14px;
+	margin-top: 20px;
 	font-size: 15px;
 	opacity: 0.8;
+	text-wrap: balance;
+}
+/* Chrome, Edge and Brave peek over the main button, and pop up when it's hovered */
+.peek {
+	position: relative;
+	display: inline-flex;
+}
+.peek .button {
+	position: relative;
+	z-index: 1;
+}
+.browsers {
+	position: absolute;
+	top: -14px;
+	left: 50%;
+	display: flex;
+	transform: translateX(-50%);
+	transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.browsers img {
+	width: 28px;
+	height: 28px;
+	padding: 2px;
+	border-radius: 50%;
+	background: #fff;
+	box-shadow: 0 1px 3px rgba(27, 15, 143, 0.25);
+	object-fit: contain;
+	transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.browsers img + img {
+	margin-left: -6px;
+}
+.peek:hover .browsers,
+.peek:focus-within .browsers {
+	transform: translate(-50%, -13px);
+}
+/* and spread a little, like a fanned deck of cards */
+.peek:hover img:first-child,
+.peek:focus-within img:first-child {
+	transform: translateX(-5px) rotate(-6deg);
+}
+.peek:hover img:last-child,
+.peek:focus-within img:last-child {
+	transform: translateX(5px) rotate(6deg);
 }
 .demo {
 	display: block;
