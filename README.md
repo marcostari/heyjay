@@ -2,7 +2,7 @@
 
 A smarter search for the bookmarks you already have.
 
-<!-- Placeholder: short GIF of the shortcut opening the search, a query, and Enter opening a bookmark (docs/demo.gif). -->
+![Pressing the shortcut opens HeyJay over the page; typing "vector database" lists Qdrant and Pinecone, and Enter opens Qdrant.](docs/demo.gif)
 
 HeyJay adds a fast, no bs search to your browser's own bookmarks. There's no new app to move to and no account to create: keep saving bookmarks the way you always have, and press a shortcut on any page to find them.
 
@@ -14,7 +14,12 @@ HeyJay adds a fast, no bs search to your browser's own bookmarks. There's no new
 
 Works in Chrome, Edge, Brave and Opera.
 
-<!-- Placeholder: screenshots of the search with results, an answer to a question, and the settings page (docs/*.png). -->
+<p>
+<img src="docs/search.png" width="49%" alt="Searching &quot;scrape a website&quot; finds Firecrawl, ScrapingBee, Apify and Browserless by their descriptions.">
+<img src="docs/ask.png" width="49%" alt="Asking how to take payments answers with Stripe, Lemon Squeezy and Paddle from the bookmarks, plus suggested sites.">
+<img src="docs/add.png" width="49%" alt="Adding a CSS grid guide suggests the Dev › Frontend › CSS folder.">
+<img src="docs/settings.png" width="49%" alt="The settings page with the OpenRouter key, the model and the description progress.">
+</p>
 
 ## Install
 
@@ -57,6 +62,7 @@ No build step and no runtime dependencies. Load the repository folder unpacked, 
 
 - `npm test` runs the tests.
 - Code is formatted with [Prettier](https://prettier.io), indented with tabs 4 wide. VS Code formats on save once you install the recommended Prettier extension; other editors pick up `.editorconfig` and need their own Prettier integration. `npm run format` formats everything, `npm run format:check` checks it.
+- `npm run media` captures the screenshots and GIF in `docs/` from the real UI with sample bookmarks (`scripts/media/`). It needs Google Chrome and ffmpeg.
 - `npm run try -- <bookmarks.html>` describes a sample of your exported bookmarks with the extension's prompt, to check a prompt or model change. It reads your OpenRouter key from `.env` (see `.env.example`).
 
 ## Release

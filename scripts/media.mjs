@@ -1,0 +1,174 @@
+// Captures the README and store media into docs/ from scripts/media/stage.html: screenshots of the search, an answer,
+// the add-bookmark form and the settings page (1280×800 at 2x), and demo.gif. Needs Google Chrome and ffmpeg.
+// Usage: npm run media [-- scene...], e.g. npm run media -- search demo
+import fs from "node:fs";
+import http from "node:http";
+import os from "node:os";
+import path from "node:path";
+import { execFileSync } from "node:child_process";
+import { chromium } from "playwright-core";
+
+const root = path.resolve(import.meta.dirname, "..");
+const out = path.join(root, "docs");
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// Serves only what the stage loads, so nothing else in the folder (like .env) is reachable.
+const SERVED =
+	/^\/(ui\.js|options\.(html|js)|lib\/[\w.-]+\.js|icons\/[\w.-]+\.png|scripts\/media\/[\w.-]+)$/;
+const TYPES = {
+	".html": "text/html",
+	".js": "text/javascript",
+	".png": "image/png",
+};
+const server = http.createServer((req, res) => {
+	const p = decodeURIComponent(new URL(req.url, "http://x").pathname);
+	const file = path.join(root, p);
+	if (!SERVED.test(p) || !fs.existsSync(file))
+		return res.writeHead(404).end();
+	res.writeHead(200, {
+		"Content-Type": TYPES[path.extname(file)] || "application/octet-stream",
+	});
+	fs.createReadStream(file).pipe(res);
+});
+await new Promise((r) => server.listen(0, "127.0.0.1", r));
+const base = `http://127.0.0.1:${server.address().port}`;
+
+const browser = await chromium.launch({ channel: "chrome" });
+
+async function newPage(scale, viewport = { width: 1280, height: 800 }) {
+	const context = await browser.newContext({
+		viewport,
+		deviceScaleFactor: scale,
+		colorScheme: "light",
+	});
+	// Chrome's favicon endpoint, as the extension uses it, served from Google's public favicon service.
+	await context.route("https://fav.test/**", async (route) => {
+		const pageUrl = new URL(route.request().url()).searchParams.get(
+			"pageUrl",
+		);
+		const r = await fetch(
+			`https://www.google.com/s2/favicons?sz=64&domain_url=${encodeURIComponent(pageUrl)}`,
+		);
+		await route.fulfill({
+			contentType: r.headers.get("content-type"),
+			body: Buffer.from(await r.arrayBuffer()),
+		});
+	});
+	return context.newPage();
+}
+
+async function load(page, scene) {
+	await page.goto(`${base}/scripts/media/stage.html?scene=${scene}`);
+	await page.waitForSelector("body[data-ready]");
+}
+
+const input = (page) => page.locator(".bs-input");
+
+const SHOTS = {
+	async search(page) {
+		await input(page).pressSequentially("scrape a website");
+	},
+	async ask(page) {
+		await input(page).pressSequentially(
+			"how do I take payments in my app?",
+		);
+		await page.keyboard.press("Shift+Enter");
+	},
+	async add(page) {
+		await page.locator("button[title='Add bookmark']").click();
+		await page.getByText("Choosing folder…").waitFor({ state: "detached" });
+	},
+	async settings(page) {
+		const frame = page.frameLocator("iframe");
+		await frame.getByText("486").waitFor();
+		await frame
+			.locator("h2", { hasText: "AI" })
+			.evaluate((h) => window.scrollTo(0, h.offsetTop - 24));
+	},
+};
+
+async function shot(scene) {
+	const page = await newPage(2);
+	await load(page, scene);
+	await SHOTS[scene](page);
+	await page.waitForLoadState("networkidle");
+	await wait(400);
+	await page.screenshot({ path: path.join(out, `${scene}.png`) });
+	await page.context().close();
+}
+
+// Records frames while the demo plays in real time, then turns them into a GIF with each frame's real duration.
+async function demo() {
+	const page = await newPage(1, { width: 960, height: 600 });
+	await load(page, "demo");
+	const keys = (labels) => page.evaluate((l) => stage.keys(l), labels);
+	const frames = [];
+	let recording = true;
+	const recorder = (async () => {
+		while (recording)
+			frames.push({ t: Date.now(), png: await page.screenshot() });
+	})();
+
+	await wait(900);
+	await keys(["⌘", "⇧", "Space"]);
+	await wait(300);
+	await page.evaluate(() => stage.openPanel());
+	await wait(600);
+	await keys([]);
+	await input(page).pressSequentially("vector database", { delay: 75 });
+	await wait(1400);
+	await keys(["↵"]);
+	await wait(250);
+	await page.keyboard.press("Enter");
+	await wait(400);
+	await keys([]);
+	await wait(1600);
+	recording = false;
+	await recorder;
+	await page.context().close();
+
+	const dir = fs.mkdtempSync(path.join(os.tmpdir(), "heyjay-demo-"));
+	const list = frames.map((f, i) => {
+		fs.writeFileSync(path.join(dir, `${i}.png`), f.png);
+		const next = frames[i + 1]?.t ?? f.t + 100;
+		return `file '${i}.png'\nduration ${((next - f.t) / 1000).toFixed(3)}`;
+	});
+	list.push(`file '${frames.length - 1}.png'`); // the concat demuxer ignores the last duration otherwise
+	fs.writeFileSync(path.join(dir, "list.txt"), list.join("\n"));
+	execFileSync("ffmpeg", [
+		"-y",
+		"-loglevel",
+		"error",
+		"-f",
+		"concat",
+		"-safe",
+		"0",
+		"-i",
+		path.join(dir, "list.txt"),
+		"-vf",
+		"fps=20,split[a][b];[a]palettegen=stats_mode=diff[p];[b][p]paletteuse=dither=sierra2_4a",
+		"-loop",
+		"0",
+		path.join(out, "demo.gif"),
+	]);
+	fs.rmSync(dir, { recursive: true });
+}
+
+const scenes = process.argv.slice(2);
+const wanted = scenes.length ? scenes : [...Object.keys(SHOTS), "demo"];
+fs.mkdirSync(out, { recursive: true });
+try {
+	for (const scene of wanted) {
+		if (scene === "demo") await demo();
+		else await shot(scene);
+		console.log(
+			path.relative(
+				root,
+				path.join(out, scene === "demo" ? "demo.gif" : `${scene}.png`),
+			),
+		);
+	}
+} finally {
+	await browser.close();
+	server.close();
+}

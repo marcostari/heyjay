@@ -1,0 +1,333 @@
+<!doctype html>
+<html>
+	<head>
+		<meta charset="utf-8" />
+		<title>HeyJay media stage</title>
+		<style>
+			html,
+			body {
+				margin: 0;
+				width: 100vw;
+				height: 100vh;
+				overflow: hidden;
+			}
+			body {
+				position: relative;
+				background: linear-gradient(160deg, #5fb7f0, #7f8bff);
+				font-family:
+					ui-rounded, "SF Pro Rounded", system-ui, sans-serif;
+			}
+			.blob {
+				position: absolute;
+				border-radius: 50%;
+			}
+			.pink {
+				left: -220px;
+				top: -300px;
+				width: 780px;
+				height: 780px;
+				background: linear-gradient(#efa3ff, #a9bcff);
+			}
+			.orange {
+				right: -170px;
+				top: -230px;
+				width: 600px;
+				height: 820px;
+				background: linear-gradient(#ffda6b, #ff8c94);
+			}
+			.lime {
+				right: -260px;
+				bottom: -360px;
+				width: 800px;
+				height: 720px;
+				background: linear-gradient(#b4ff7a, #e2e86a);
+			}
+			.caption {
+				position: absolute;
+				left: 80px;
+				top: 46px;
+				margin: 0;
+				font-size: 46px;
+				font-weight: 800;
+				letter-spacing: -0.01em;
+				color: #1b0f8f;
+			}
+			.window {
+				position: absolute;
+				z-index: 1;
+				left: 80px;
+				right: 80px;
+				top: 142px;
+				bottom: -24px;
+				display: flex;
+				flex-direction: column;
+				overflow: hidden;
+				border-radius: 14px;
+				background: #fff;
+				box-shadow:
+					0 30px 80px rgba(27, 15, 143, 0.35),
+					0 0 0 1px rgba(27, 15, 143, 0.1);
+			}
+			.demo .caption {
+				display: none;
+			}
+			.demo .window {
+				top: 36px;
+				left: 40px;
+				right: 40px;
+			}
+			.jay {
+				position: absolute;
+				right: 150px;
+				top: 44px;
+				width: 112px;
+				height: 112px;
+			}
+			.demo .jay {
+				display: none;
+			}
+			.bar {
+				flex: none;
+				display: flex;
+				align-items: center;
+				gap: 14px;
+				height: 46px;
+				padding: 0 16px;
+				background: #eef0f7;
+				border-bottom: 1px solid #e0e3ee;
+			}
+			.dots {
+				display: flex;
+				gap: 8px;
+			}
+			.dots i {
+				width: 12px;
+				height: 12px;
+				border-radius: 50%;
+				background: #ff5f57;
+			}
+			.dots i:nth-child(2) {
+				background: #febc2e;
+			}
+			.dots i:nth-child(3) {
+				background: #28c840;
+			}
+			.address {
+				flex: 1;
+				display: flex;
+				align-items: center;
+				gap: 8px;
+				height: 30px;
+				padding: 0 14px;
+				border-radius: 15px;
+				background: #fff;
+				font:
+					14px system-ui,
+					sans-serif;
+				color: #3c4043;
+			}
+			.address img {
+				width: 16px;
+				height: 16px;
+				border-radius: 3px;
+			}
+			.address .rest {
+				color: #80868b;
+			}
+			.ext {
+				width: 20px;
+				height: 20px;
+				border-radius: 5px;
+			}
+			.viewport {
+				position: relative;
+				flex: 1;
+				overflow: hidden;
+			}
+			.viewport iframe {
+				width: 100%;
+				height: 100%;
+				border: 0;
+			}
+			/* A made-up page: shapes only, in the icon's colors. */
+			.page {
+				padding: 40px 64px;
+			}
+			.page .nav {
+				display: flex;
+				gap: 18px;
+				align-items: center;
+				margin-bottom: 44px;
+			}
+			.page .logo {
+				width: 120px;
+				height: 22px;
+				border-radius: 11px;
+				background: var(--a);
+			}
+			.page .link {
+				width: 64px;
+				height: 12px;
+				border-radius: 6px;
+				background: #e4e7f0;
+			}
+			.page .link:first-of-type {
+				margin-left: auto;
+			}
+			.page .hero {
+				display: grid;
+				grid-template-columns: 1.1fr 1fr;
+				gap: 48px;
+				align-items: center;
+			}
+			.page .h {
+				height: 34px;
+				margin-bottom: 14px;
+				border-radius: 10px;
+				background: #2a2550;
+			}
+			.page .h.short {
+				width: 70%;
+			}
+			.page .p {
+				height: 12px;
+				margin: 14px 0;
+				border-radius: 6px;
+				background: #e4e7f0;
+			}
+			.page .p.short {
+				width: 80%;
+			}
+			.page .cta {
+				width: 150px;
+				height: 40px;
+				margin-top: 28px;
+				border-radius: 20px;
+				background: var(--a);
+			}
+			.page .art {
+				height: 280px;
+				border-radius: 22px;
+				background: linear-gradient(135deg, var(--b), var(--c));
+			}
+			.page .cards {
+				display: grid;
+				grid-template-columns: repeat(3, 1fr);
+				gap: 24px;
+				margin-top: 48px;
+			}
+			.page .cards div {
+				height: 140px;
+				border-radius: 16px;
+				background: #f2f3f8;
+			}
+			.backdrop {
+				position: absolute;
+				inset: 0;
+				display: flex;
+				justify-content: center;
+				align-items: flex-start;
+				padding-top: 64px;
+				background: rgba(20, 16, 60, 0.28);
+			}
+			.backdrop[hidden] {
+				display: none;
+			}
+			.box {
+				width: 680px;
+			}
+			.keys {
+				position: absolute;
+				left: 50%;
+				bottom: 44px;
+				display: flex;
+				gap: 8px;
+				padding: 12px 16px;
+				border-radius: 18px;
+				background: rgba(27, 15, 143, 0.9);
+				transform: translate(-50%, 20px);
+				opacity: 0;
+				transition:
+					opacity 0.15s,
+					transform 0.15s;
+				z-index: 2;
+			}
+			.keys.show {
+				transform: translate(-50%, 0);
+				opacity: 1;
+			}
+			.keys kbd {
+				min-width: 36px;
+				padding: 6px 12px;
+				border-radius: 9px;
+				background: #fff;
+				box-shadow: 0 3px 0 #b8b2ff;
+				font:
+					600 22px ui-rounded,
+					system-ui,
+					sans-serif;
+				text-align: center;
+				color: #1b0f8f;
+			}
+		</style>
+	</head>
+	<body>
+		<div class="blob pink"></div>
+		<div class="blob orange"></div>
+		<div class="blob lime"></div>
+		<h1 class="caption"></h1>
+		<svg class="jay" viewBox="0 0 100 100">
+			<defs>
+				<linearGradient id="jay" x1="0" y1="0" x2="0" y2="1">
+					<stop offset="0" stop-color="#3D2BFF" />
+					<stop offset="1" stop-color="#1B0F8F" />
+				</linearGradient>
+			</defs>
+			<path
+				d="M14 100 C14 74 26 52 40 46 L29 27 Q39 32 46 38 L43 22 Q55 27 60 42 C70 46 76 54 78 62 L84 66 L78 70 C78 84 74 96 70 102 Z"
+				fill="url(#jay)"
+			/>
+			<g stroke="#F3EDFF" stroke-width="7" stroke-linecap="round">
+				<path d="M53 57 L54.5 63" />
+				<path d="M65 55 L66.5 61" />
+			</g>
+		</svg>
+		<div class="window">
+			<div class="bar">
+				<div class="dots"><i></i><i></i><i></i></div>
+				<div class="address">
+					<img alt="" /><span class="host"></span
+					><span class="rest"></span>
+				</div>
+				<img class="ext" src="/icons/icon-32.png" alt="" />
+			</div>
+			<div class="viewport">
+				<div class="page">
+					<div class="nav">
+						<span class="logo"></span><span class="link"></span
+						><span class="link"></span><span class="link"></span>
+					</div>
+					<div class="hero">
+						<div>
+							<div class="h"></div>
+							<div class="h short"></div>
+							<div class="p"></div>
+							<div class="p"></div>
+							<div class="p short"></div>
+							<div class="cta"></div>
+						</div>
+						<div class="art"></div>
+					</div>
+					<div class="cards">
+						<div></div>
+						<div></div>
+						<div></div>
+					</div>
+				</div>
+				<div class="backdrop" hidden><div class="box"></div></div>
+			</div>
+		</div>
+		<div class="keys"></div>
+		<script type="module" src="stage.js"></script>
+	</body>
+</html>

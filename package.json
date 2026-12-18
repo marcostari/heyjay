@@ -5,9 +5,11 @@
 		"try": "node scripts/try-enrich.mjs",
 		"release": "node scripts/release.mjs",
 		"format": "prettier --write .",
-		"format:check": "prettier --check ."
+		"format:check": "prettier --check .",
+		"media": "node scripts/media.mjs"
 	},
 	"devDependencies": {
+		"playwright-core": "1.66.1",
 		"prettier": "3.10.3"
 	}
 }
