@@ -62,7 +62,7 @@ No build step and no runtime dependencies. Load the repository folder unpacked, 
 
 - `npm test` runs the tests.
 - Code is formatted with [Prettier](https://prettier.io), indented with tabs 4 wide. VS Code formats on save once you install the recommended Prettier extension; other editors pick up `.editorconfig` and need their own Prettier integration. `npm run format` formats everything, `npm run format:check` checks it.
-- `npm run media` captures the screenshots and GIF in `docs/` from the real UI with sample bookmarks (`scripts/media/`). It needs Google Chrome and ffmpeg.
+- `npm run media` captures the screenshots, GIF and website video in `docs/` from the real UI with sample bookmarks (`scripts/media/`). It needs Google Chrome and ffmpeg.
 - `npm run try -- <bookmarks.html>` describes a sample of your exported bookmarks with the extension's prompt, to check a prompt or model change. It reads your OpenRouter key from `.env` (see `.env.example`).
 
 ## Release

@@ -1,6 +1,7 @@
 // Captures the README and store media into docs/ from scripts/media/stage.html: screenshots of the search, an answer,
-// the add-bookmark form and the settings page (1280×800 at 2x), and demo.gif. Needs Google Chrome and ffmpeg.
-// Usage: npm run media [-- scene...], e.g. npm run media -- search demo
+// the add-bookmark form and the settings page (1280×800 at 2x), demo.gif, and hero.mp4 for the website, with everyday
+// bookmarks. Needs Google Chrome and ffmpeg.
+// Usage: npm run media [-- scene...], e.g. npm run media -- search demo hero
 import fs from "node:fs";
 import http from "node:http";
 import os from "node:os";
@@ -57,8 +58,10 @@ async function newPage(scale, viewport = { width: 1280, height: 800 }) {
 	return context.newPage();
 }
 
-async function load(page, scene) {
-	await page.goto(`${base}/scripts/media/stage.html?scene=${scene}`);
+async function load(page, scene, set = "tech") {
+	await page.goto(
+		`${base}/scripts/media/stage.html?scene=${scene}&set=${set}`,
+	);
 	await page.waitForSelector("body[data-ready]");
 }
 
@@ -97,10 +100,29 @@ async function shot(scene) {
 	await page.context().close();
 }
 
-// Records frames while the demo plays in real time, then turns them into a GIF with each frame's real duration.
-async function demo() {
-	const page = await newPage(1, { width: 960, height: 680 });
-	await load(page, "demo");
+// The demos: the sample set, the question asked, the start of its answer, the file (a GIF for the README, a sharper
+// 2x video for the website) and its pixel scale.
+const DEMOS = {
+	demo: {
+		set: "tech",
+		question: "how do I take payments in my app?",
+		answer: "Stripe is the most flexible",
+		file: "demo.gif",
+		scale: 1,
+	},
+	hero: {
+		set: "everyday",
+		question: "what can I cook from my fridge?",
+		answer: "Supercook finds recipes",
+		file: "hero.mp4",
+		scale: 2,
+	},
+};
+
+// Records frames while the demo plays in real time, then encodes them with each frame's real duration.
+async function demo({ set, question, answer, file, scale }) {
+	const page = await newPage(scale, { width: 960, height: 680 });
+	await load(page, "demo", set);
 	const keys = (labels) => page.evaluate((l) => stage.keys(l), labels);
 	const frames = [];
 	let recording = true;
@@ -115,16 +137,14 @@ async function demo() {
 	await page.evaluate(() => stage.openPanel());
 	await wait(900);
 	await keys([]);
-	await input(page).pressSequentially("how do I take payments in my app?", {
-		delay: 45,
-	});
+	await input(page).pressSequentially(question, { delay: 45 });
 	await wait(500);
 	await keys(["⇧", "↵"]);
 	await wait(500);
 	await page.keyboard.press("Shift+Enter");
 	await wait(800);
 	await keys([]);
-	await page.getByText("Stripe is the most flexible").waitFor();
+	await page.getByText(answer).waitFor();
 	await wait(2200); // time to read the answer
 	await keys(["↓"]);
 	for (let i = 0; i < 2; i++) {
@@ -160,26 +180,45 @@ async function demo() {
 		"0",
 		"-i",
 		path.join(dir, "list.txt"),
-		"-vf",
-		"fps=20,split[a][b];[a]palettegen=stats_mode=diff[p];[b][p]paletteuse=dither=sierra2_4a",
-		"-loop",
-		"0",
-		path.join(out, "demo.gif"),
+		...(file.endsWith(".gif")
+			? [
+					"-vf",
+					"fps=20,split[a][b];[a]palettegen=stats_mode=diff[p];[b][p]paletteuse=dither=sierra2_4a",
+					"-loop",
+					"0",
+				]
+			: [
+					"-vf",
+					"fps=30",
+					"-c:v",
+					"libx264",
+					"-pix_fmt",
+					"yuv420p",
+					"-crf",
+					"22",
+					"-preset",
+					"slow",
+					"-movflags",
+					"+faststart",
+				]),
+		path.join(out, file),
 	]);
 	fs.rmSync(dir, { recursive: true });
 }
 
 const scenes = process.argv.slice(2);
-const wanted = scenes.length ? scenes : [...Object.keys(SHOTS), "demo"];
+const wanted = scenes.length
+	? scenes
+	: [...Object.keys(SHOTS), ...Object.keys(DEMOS)];
 fs.mkdirSync(out, { recursive: true });
 try {
 	for (const scene of wanted) {
-		if (scene === "demo") await demo();
+		if (DEMOS[scene]) await demo(DEMOS[scene]);
 		else await shot(scene);
 		console.log(
 			path.relative(
 				root,
-				path.join(out, scene === "demo" ? "demo.gif" : `${scene}.png`),
+				path.join(out, DEMOS[scene]?.file || `${scene}.png`),
 			),
 		);
 	}

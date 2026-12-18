@@ -100,7 +100,7 @@ options.html, options.js
 tests/*.test.js        node --test for the pure modules
 scripts/try-enrich.mjs describe a sample of exported bookmarks (npm run try)
 scripts/release.mjs    zip the extension files from HEAD into dist/ (npm run release)
-scripts/media.mjs      capture docs/*.png and docs/demo.gif from scripts/media/ (npm run media)
+scripts/media.mjs      capture docs/*.png, docs/demo.gif and the website's docs/hero.mp4 from scripts/media/ (npm run media)
 scripts/media/         stage page: the real UI and settings page with sample bookmarks
 docs/                  website (index.html, privacy.html, style.css, site.js for the feature grid's mini UIs in the extension's own styles, favicons/ for their sample bookmarks, icon.svg copied from icons/) and README/store media
 package.json           {"type": "module"}, test, try, release and media scripts

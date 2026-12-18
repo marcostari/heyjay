@@ -1,60 +1,20 @@
 // Runs the real search UI and settings page against sample bookmarks, for scripts/media.mjs to capture.
-// Scenes (?scene=): search, ask, add, settings, demo. The capture script drives them with real key presses.
+// Scenes (?scene=): search, ask, add, settings, demo; ?set= picks the sample set (sample.js).
+// The capture script drives them with real key presses.
 import { search } from "../../lib/search.js";
-import { ITEMS, FOLDERS, folderOf } from "./sample.js";
+import { ITEMS, FOLDERS, folderOf, ASK, HISTORY, PAGE } from "./sample.js";
 
 const $ = (s) => document.querySelector(s);
 const scene = new URLSearchParams(location.search).get("scene") || "search";
 document.body.classList.add(scene);
 
-const byTitle = (t) => ITEMS.find((i) => i.title === t);
-const result = (t, reason) => {
-	const { url, title, domain, path, description, tags } = byTitle(t);
-	return { url, title, domain, path, description, tags, reason };
-};
-
-const ASK = {
-	answer: "Stripe is the most flexible way to take one-off payments and subscriptions. Lemon Squeezy and Paddle also handle sales tax for you as merchant of record.",
-	matches: [
-		result("Stripe", "Checkout, subscriptions and invoicing APIs"),
-		result(
-			"Lemon Squeezy",
-			"Sells software and subscriptions and handles VAT",
-		),
-		result("Paddle", "SaaS billing that covers payments and tax"),
-	],
-	suggestions: [
-		{
-			name: "Polar",
-			url: "https://polar.sh",
-			domain: "polar.sh",
-			reason: "Merchant of record for developers selling digital products",
-		},
-		{
-			name: "Chargebee",
-			url: "https://www.chargebee.com",
-			domain: "chargebee.com",
-			reason: "Subscription billing on top of your payment provider",
-		},
-	],
-};
-
 const db = {
-	askHistory: [
-		{
-			q: "vector database for rag",
-			answer: "",
-			matches: [],
-			suggestions: [],
-		},
-		{ q: "host a postgres db", answer: "", matches: [], suggestions: [] },
-		{
-			q: "email api with react templates",
-			answer: "",
-			matches: [],
-			suggestions: [],
-		},
-	],
+	askHistory: HISTORY.map((q) => ({
+		q,
+		answer: "",
+		matches: [],
+		suggestions: [],
+	})),
 	settings: {
 		apiKey: "sk-or-v1-0000000000000000",
 		model: "deepseek/deepseek-v4.1-flash-1214",
@@ -63,10 +23,7 @@ const db = {
 };
 
 const pages = {
-	page: {
-		url: "https://example.com/articles/shipping-side-projects",
-		colors: ["#7f8bff", "#efa3ff", "#ffda6b"],
-	},
+	page: PAGE,
 	mdn: {
 		url: "https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_grid_layout",
 		title: "CSS grid layout - CSS | MDN",
@@ -195,7 +152,7 @@ function openPanel() {
 		onClose: () => (backdrop.hidden = true),
 		page: async () => ({
 			url: current.url,
-			title: current.title || "Shipping side projects",
+			title: current.title,
 		}),
 	});
 }
