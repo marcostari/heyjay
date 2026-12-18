@@ -99,7 +99,7 @@ async function shot(scene) {
 
 // Records frames while the demo plays in real time, then turns them into a GIF with each frame's real duration.
 async function demo() {
-	const page = await newPage(1, { width: 960, height: 600 });
+	const page = await newPage(1, { width: 960, height: 680 });
 	await load(page, "demo");
 	const keys = (labels) => page.evaluate((l) => stage.keys(l), labels);
 	const frames = [];
@@ -109,20 +109,35 @@ async function demo() {
 			frames.push({ t: Date.now(), png: await page.screenshot() });
 	})();
 
-	await wait(900);
-	await keys(["⌘", "⇧", "Space"]);
-	await wait(300);
-	await page.evaluate(() => stage.openPanel());
-	await wait(600);
-	await keys([]);
-	await input(page).pressSequentially("vector database", { delay: 75 });
-	await wait(1400);
-	await keys(["↵"]);
-	await wait(250);
-	await page.keyboard.press("Enter");
 	await wait(400);
+	await keys(["⌘", "⇧", "Space"]);
+	await wait(600);
+	await page.evaluate(() => stage.openPanel());
+	await wait(900);
 	await keys([]);
-	await wait(1600);
+	await input(page).pressSequentially("how do I take payments in my app?", {
+		delay: 45,
+	});
+	await wait(500);
+	await keys(["⇧", "↵"]);
+	await wait(500);
+	await page.keyboard.press("Shift+Enter");
+	await wait(800);
+	await keys([]);
+	await page.getByText("Stripe is the most flexible").waitFor();
+	await wait(2200); // time to read the answer
+	await keys(["↓"]);
+	for (let i = 0; i < 2; i++) {
+		await wait(550);
+		await page.keyboard.press("ArrowDown");
+	}
+	await wait(550);
+	await keys(["↵"]);
+	await wait(500);
+	await page.keyboard.press("Enter");
+	await wait(800);
+	await keys([]);
+	await wait(800);
 	recording = false;
 	await recorder;
 	await page.context().close();

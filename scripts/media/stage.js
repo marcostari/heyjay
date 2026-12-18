@@ -113,6 +113,7 @@ async function handle(msg) {
 		case "search":
 			return { seq: msg.seq, results: search(ITEMS, msg.q) };
 		case "ask":
+			await sleep(scene === "demo" ? 1500 : 0); // long enough to see the status line
 			db.askHistory.unshift({ q: msg.q, ...ASK }); // as the worker saves it
 			return { seq: msg.seq, ...ASK };
 		case "bookmarkState":

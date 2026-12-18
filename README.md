@@ -2,7 +2,7 @@
 
 A smarter search for the bookmarks you already have.
 
-![Pressing the shortcut opens HeyJay over the page; typing "vector database" lists Qdrant and Pinecone, and Enter opens Qdrant.](docs/demo.gif)
+![Pressing the shortcut opens HeyJay over the page; asking how to take payments answers with Stripe, Lemon Squeezy and Paddle from the bookmarks, and Enter opens Paddle, picked with the arrow keys.](docs/demo.gif)
 
 HeyJay adds a fast, no bs search to your browser's own bookmarks. There's no new app to move to and no account to create: keep saving bookmarks the way you always have, and press a shortcut on any page to find them.
 
