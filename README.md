@@ -51,9 +51,10 @@ The bookmark button in the search adds the current page, or edits it if it's alr
 
 ## Develop
 
-No build step and no dependencies. Load the repository folder unpacked, and reload the extension after a change.
+No build step and no runtime dependencies. Load the repository folder unpacked, and reload the extension after a change. Run `npm install` once for the formatter.
 
 - `npm test` runs the tests.
+- Code is formatted with [Prettier](https://prettier.io), indented with tabs 4 wide. VS Code formats on save once you install the recommended Prettier extension; other editors pick up `.editorconfig` and need their own Prettier integration. `npm run format` formats everything, `npm run format:check` checks it.
 - `npm run try -- <bookmarks.html>` describes a sample of your exported bookmarks with the extension's prompt, to check a prompt or model change. It reads your OpenRouter key from `.env` (see `.env.example`).
 
 ## Release
