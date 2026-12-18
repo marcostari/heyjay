@@ -92,6 +92,7 @@ h3 {
 }
 .top nav a {
 	padding: 8px 12px;
+	line-height: 20px; /* as tall as the button, so the bar's padding is the same all round */
 	border-radius: 999px;
 	font-weight: 600;
 	font-size: 16px;
@@ -273,8 +274,8 @@ section > .wrap > h2 {
 .tile > * {
 	position: relative;
 }
-.t-search .panel,
-.t-ask .panel {
+.t-search .bs-panel,
+.t-ask .bs-panel {
 	flex: 1;
 }
 .tile h3 {
@@ -317,179 +318,353 @@ section > .wrap > h2 {
 	--blob: linear-gradient(#ffda6b, #e2e86a);
 }
 
-/* HeyJay's own panel, as in the extension */
-.panel {
+/* The extension's search panel and add-bookmark form, copied from ui.js (light mode), so the mocks look exactly like HeyJay */
+.bs-panel {
 	margin-top: 24px;
-	overflow: hidden;
-	border-radius: 14px;
-	background: rgba(255, 255, 255, 0.85);
-	border: 1px solid rgba(0, 0, 0, 0.1);
-	box-shadow: 0 16px 40px rgba(27, 15, 143, 0.12);
-	font: 14px/1.3 var(--ui);
+	font:
+		14px/1.3 -apple-system,
+		BlinkMacSystemFont,
+		"SF Pro Text",
+		system-ui,
+		sans-serif;
 	color: #1d1d1f;
+	background: rgba(246, 246, 246, 0.8);
+	-webkit-backdrop-filter: blur(30px) saturate(180%);
+	backdrop-filter: blur(30px) saturate(180%);
+	border: 1px solid rgba(0, 0, 0, 0.12);
+	border-radius: 14px;
+	box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+	overflow: hidden;
 }
-.panel input {
+.bs-input {
 	display: block;
+	box-sizing: border-box;
 	width: 100%;
-	padding: 16px 18px;
+	margin: 0;
+	padding: 18px 20px;
+	font: inherit;
+	font-size: 21px;
 	border: 0;
 	outline: 0;
 	background: transparent;
-	font: 19px var(--ui);
 	color: inherit;
 }
-.panel .head {
+.bs-input::placeholder {
+	color: rgba(60, 60, 67, 0.4);
+}
+.bs-head {
 	display: flex;
 	align-items: center;
-	gap: 8px;
-	padding: 14px 12px 14px 18px;
-	font-size: 17px;
 }
-.panel .head span {
-	flex: 1;
-	min-width: 0;
-	overflow: hidden;
-	white-space: nowrap;
-	text-overflow: ellipsis;
-}
-.hint {
+.bs-hint {
 	flex: none;
 	display: flex;
 	align-items: center;
 	gap: 6px;
-	padding: 5px 9px;
+	margin-right: 4px;
+	padding: 4px 8px;
 	border: 0;
 	border-radius: 8px;
-	background: rgba(127, 127, 127, 0.12);
+	background: transparent;
 	color: inherit;
-	font: 13px var(--ui);
-	cursor: pointer;
-}
-.hint:hover {
-	background: rgba(127, 127, 127, 0.22);
-}
-.hint kbd {
 	font: inherit;
-	opacity: 0.6;
-}
-.pills {
-	display: flex;
-	gap: 6px;
-	padding: 0 12px 12px;
-	overflow-x: auto;
-	scrollbar-width: none;
-}
-.pills button {
-	flex: none;
-	padding: 4px 10px;
-	border: 0;
-	border-radius: 999px;
-	background: rgba(127, 127, 127, 0.14);
-	color: inherit;
-	font: 12px var(--ui);
+	font-size: 13px;
+	opacity: 0.5;
 	cursor: pointer;
+	white-space: nowrap;
 }
-.pills button.on {
-	background: var(--blue);
-	color: #fff;
-}
-.answer-text {
-	padding: 12px 18px;
-	border-top: 1px solid rgba(0, 0, 0, 0.08);
-	animation: rise 0.3s both;
-}
-.list {
-	padding: 6px;
-	border-top: 1px solid rgba(0, 0, 0, 0.08);
-}
-.list:empty {
+.bs-hint[hidden] {
 	display: none;
 }
-.status {
-	display: flex;
-	align-items: center;
-	gap: 8px;
-	padding: 12px 18px;
-	border-top: 1px solid rgba(0, 0, 0, 0.08);
-	color: #6e6e73;
+.bs-hint:hover {
+	opacity: 0.9;
+	background: rgba(127, 127, 127, 0.15);
 }
-.spin {
-	flex: none;
-	width: 12px;
-	height: 12px;
-	border: 2px solid rgba(0, 0, 0, 0.15);
-	border-top-color: #6e6e73;
-	border-radius: 50%;
-	animation: spin 0.8s linear infinite;
+.bs-hint kbd {
+	font: inherit;
+	padding: 1px 5px;
+	border-radius: 4px;
+	background: rgba(127, 127, 127, 0.2);
+	box-shadow: none;
+	color: inherit;
 }
-.row {
-	display: flex;
-	align-items: center;
-	gap: 10px;
-	padding: 7px 10px;
-	border-radius: 8px;
-	animation: rise 0.3s both;
-}
-.row:first-child {
-	background: var(--blue);
-	color: #fff;
-}
-.row > div {
-	min-width: 0;
-}
-.row .line,
-.row .desc {
-	overflow: hidden;
-	white-space: nowrap;
-	text-overflow: ellipsis;
-}
-.row .line b {
-	font-weight: 600;
-}
-.row .line small {
-	margin-left: 6px;
-	font-size: 12px;
-	opacity: 0.6;
-}
-.row .desc {
-	font-size: 13px;
-	opacity: 0.75;
-}
-.fav {
+.bs-icon {
 	flex: none;
 	display: grid;
 	place-items: center;
-	width: 20px;
-	height: 20px;
-	border-radius: 5px;
-	background: var(--c);
-	font: 700 11px var(--ui);
-	color: #fff;
+	width: 32px;
+	height: 32px;
+	margin-right: 4px;
+	padding: 0;
+	border: 0;
+	border-radius: 8px;
+	background: transparent;
+	color: inherit;
+	opacity: 0.45;
 }
-.fav.globe {
-	background: none;
-	color: #8e8e93;
+.bs-head .bs-icon:last-child {
+	margin-right: 12px;
 }
-.fav.globe svg {
+.bs-icon svg {
 	width: 18px;
 	height: 18px;
 	fill: none;
 	stroke: currentColor;
-	stroke-width: 1.6;
+	stroke-width: 2;
+	stroke-linecap: round;
+	stroke-linejoin: round;
 }
-.section {
-	padding: 10px 10px 4px;
-	font-size: 11px;
+.bs-form {
+	padding: 16px 20px 18px;
+}
+.bs-form-title {
+	font-size: 16px;
 	font-weight: 600;
-	letter-spacing: 0.06em;
-	text-transform: uppercase;
-	color: #6e6e73;
+}
+.bs-field {
+	display: block;
+	margin-top: 12px;
+}
+.bs-label {
+	display: flex;
+	justify-content: space-between;
+	margin-bottom: 4px;
+	font-size: 13px;
+}
+.bs-label > :first-child {
+	opacity: 0.6;
+}
+.bs-note {
+	opacity: 0.6;
+}
+.bs-field input {
+	display: block;
+	box-sizing: border-box;
+	width: 100%;
+	margin: 0;
+	padding: 7px 10px;
+	font: inherit;
+	border-radius: 8px;
+	outline: 0;
+	border: 1px solid rgba(127, 127, 127, 0.35);
+	background: rgba(127, 127, 127, 0.1);
+	color: inherit;
+}
+.bs-frow {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+}
+.bs-trail {
+	flex: 1;
+	min-width: 0;
+	box-sizing: border-box;
+	margin: 0;
+	padding: 7px 10px;
+	font: inherit;
+	text-align: left;
+	border-radius: 8px;
+	outline: 0;
+	border: 1px solid rgba(127, 127, 127, 0.35);
+	background: rgba(127, 127, 127, 0.1);
+	color: inherit;
+	overflow: hidden;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+}
+.bs-trail {
+	transition:
+		border-color 0.3s,
+		box-shadow 0.3s;
+}
+.bs-trail.landed {
+	border-color: #0a64d8;
+	box-shadow: 0 0 0 3px rgba(10, 100, 216, 0.18);
+}
+.bs-trail .land {
+	display: inline-block;
+	white-space: pre;
 	animation: rise 0.3s both;
 }
-.empty {
-	padding: 10px 12px;
-	color: #6e6e73;
+.bs-small {
+	box-sizing: border-box;
+	margin: 0;
+	padding: 7px 14px;
+	border: 1px solid transparent;
+	border-radius: 8px;
+	font: inherit;
+	background: rgba(127, 127, 127, 0.15);
+	color: inherit;
 }
+.bs-last {
+	font-weight: 600;
+}
+.bs-pills {
+	display: flex;
+	gap: 8px;
+	padding: 0 14px 10px;
+	overflow-x: auto;
+	scrollbar-width: none;
+}
+.bs-pills::-webkit-scrollbar {
+	display: none;
+}
+.bs-pill {
+	flex: none;
+	position: relative;
+	display: flex;
+	max-width: 260px;
+	padding: 4px 10px;
+	border: 0;
+	border-radius: 999px;
+	font: inherit;
+	font-size: 13px;
+	white-space: nowrap;
+	background: rgba(127, 127, 127, 0.15);
+	color: inherit;
+	cursor: pointer;
+}
+.bs-pill-q {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+.bs-pill:hover {
+	background: rgba(127, 127, 127, 0.28);
+}
+.bs-pill.bs-active {
+	background: #0a64d8;
+	color: #fff;
+}
+.bs-pills + .bs-answer {
+	border-top: 1px solid rgba(0, 0, 0, 0.1);
+}
+.bs-answer {
+	padding: 10px 20px 12px;
+	font-size: 14px;
+	line-height: 1.4;
+}
+.bs-answer:empty {
+	display: none;
+}
+.bs-spin {
+	display: inline-block;
+	box-sizing: border-box;
+	width: 12px;
+	height: 12px;
+	margin-right: 8px;
+	vertical-align: -1px;
+	border: 2px solid currentColor;
+	border-right-color: transparent;
+	border-radius: 50%;
+	opacity: 0.6;
+	animation: bs-spin 0.8s linear infinite;
+}
+@keyframes bs-spin {
+	to {
+		transform: rotate(360deg);
+	}
+}
+.bs-section {
+	padding: 6px 18px 2px;
+	font-size: 12px;
+	font-weight: 600;
+	text-transform: uppercase;
+	letter-spacing: 0.04em;
+	opacity: 0.5;
+}
+.bs-list {
+	margin: 0;
+	padding: 0;
+}
+.bs-list:not(:empty) {
+	padding: 6px 0;
+	border-top: 1px solid rgba(0, 0, 0, 0.1);
+}
+.bs-row {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	box-sizing: border-box;
+	height: 52px;
+	margin: 0 8px;
+	padding: 0 10px;
+	border-radius: 8px;
+	cursor: default;
+}
+.bs-row img {
+	width: 24px;
+	height: 24px;
+	flex: none;
+	border-radius: 4px;
+}
+.bs-row svg {
+	width: 22px;
+	height: 22px;
+	flex: none;
+	padding: 1px;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 1.5;
+	opacity: 0.55;
+}
+.bs-main {
+	flex: 1;
+	min-width: 0;
+}
+.bs-line {
+	overflow: hidden;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+}
+.bs-title {
+	font-weight: 500;
+}
+.bs-domain,
+.bs-desc,
+.bs-folder,
+.bs-dim {
+	opacity: 0.6;
+}
+.bs-domain {
+	margin-left: 8px;
+	font-size: 13px;
+}
+.bs-desc {
+	font-size: 13px;
+	margin-top: 2px;
+}
+.bs-folder {
+	flex: none;
+	max-width: 120px;
+	font-size: 13px;
+	overflow: hidden;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+}
+.bs-row.bs-sel {
+	background: #0a64d8;
+	color: #fff;
+}
+.bs-row.bs-sel .bs-domain,
+.bs-row.bs-sel .bs-desc,
+.bs-row.bs-sel .bs-folder,
+.bs-row.bs-sel .bs-dim {
+	opacity: 0.8;
+}
+.bs-empty {
+	padding: 8px 18px;
+	font-size: 14px;
+}
+.bs-answer,
+.bs-row,
+.bs-section {
+	animation: rise 0.3s both;
+}
+.bs-row.bs-static {
+	animation: none;
+}
+
 .tries {
 	display: flex;
 	flex-wrap: wrap;
@@ -516,7 +691,7 @@ section > .wrap > h2 {
 	text-decoration-color: currentColor;
 }
 
-/* Shortcut keys, like the settings page's keycap */
+/* Shortcut keys, like the settings page's keycap, larger */
 .keys {
 	display: flex;
 	gap: 10px;
@@ -526,13 +701,17 @@ section > .wrap > h2 {
 	flex: 1;
 	min-width: 0;
 	height: 64px;
-	border: 1px solid var(--line);
-	border-radius: 14px;
+	border: 1px solid rgba(0, 0, 0, 0.1);
+	border-radius: 12px;
 	background: #fff;
-	color: var(--ink);
-	font: 700 24px var(--round);
+	color: #1d1d1f;
+	font:
+		500 22px -apple-system,
+		BlinkMacSystemFont,
+		system-ui,
+		sans-serif;
 	cursor: pointer;
-	box-shadow: 0 4px 0 rgba(27, 15, 143, 0.14);
+	box-shadow: 0 2px 0 rgba(0, 0, 0, 0.1);
 	transition:
 		transform 0.06s,
 		box-shadow 0.06s,
@@ -540,12 +719,13 @@ section > .wrap > h2 {
 }
 .keys button.wide {
 	flex: 2;
-	font-size: 19px;
+	font-size: 18px;
 }
 .keys button.down {
-	transform: translateY(3px);
-	background: linear-gradient(#ffe3a0, #ffb08a);
-	box-shadow: 0 1px 0 rgba(27, 15, 143, 0.14);
+	transform: translateY(2px);
+	background: #e8f1fd;
+	border-color: #0a64d8;
+	box-shadow: none;
 }
 .opened {
 	display: flex;
@@ -578,8 +758,9 @@ section > .wrap > h2 {
 	font: 800 64px/1 var(--round);
 	color: var(--ink);
 }
-.price.pop {
-	animation: pop 0.3s;
+/* Room for two lines, so the switcher stays put when the note changes */
+#priceNote {
+	min-height: 3.1em;
 }
 .segmented {
 	display: inline-flex;
@@ -604,41 +785,7 @@ section > .wrap > h2 {
 	box-shadow: 0 1px 3px rgba(27, 15, 143, 0.2);
 }
 
-/* The add-bookmark form, as in the extension */
-.form {
-	padding: 16px 18px 18px;
-}
-.form b {
-	font-size: 15px;
-}
-.form label {
-	display: flex;
-	justify-content: space-between;
-	margin: 12px 0 4px;
-	font-size: 12px;
-	color: #6e6e73;
-}
-.form .field {
-	padding: 7px 10px;
-	overflow: hidden;
-	white-space: nowrap;
-	text-overflow: ellipsis;
-	border: 1px solid rgba(0, 0, 0, 0.12);
-	border-radius: 7px;
-	background: rgba(255, 255, 255, 0.7);
-}
-.trail span {
-	color: #6e6e73;
-}
-.trail strong {
-	font-weight: 600;
-	animation: rise 0.3s both;
-}
-.note {
-	display: flex;
-	align-items: center;
-	gap: 6px;
-}
+/* Below a mock */
 .tile .link {
 	align-self: flex-start;
 	margin-top: 18px;
@@ -673,16 +820,6 @@ section > .wrap > h2 {
 	from {
 		opacity: 0;
 		transform: translateY(6px);
-	}
-}
-@keyframes spin {
-	to {
-		transform: rotate(360deg);
-	}
-}
-@keyframes pop {
-	50% {
-		transform: scale(1.12);
 	}
 }
 
@@ -823,6 +960,13 @@ footer span {
 		top: 10px;
 		left: 12px;
 		right: 12px;
+	}
+	/* the mock panels are narrower than the real one: the text field keeps the room */
+	.bs-head .bs-icon {
+		display: none;
+	}
+	.bs-head .bs-hint {
+		margin-right: 12px;
 	}
 	.top nav a[href$="#features"],
 	.top nav a.gh span {

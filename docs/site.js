@@ -1,4 +1,5 @@
-// The feature tiles' mini UIs: a sample search, the shortcut keys, the price toggle, Ask and folder picks.
+// The feature tiles' mini UIs, built from the extension's own markup and styles (ui.js):
+// a sample search, the shortcut keys, the price switch, Ask and the add-bookmark form.
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, text) =>
 	Object.assign(document.createElement(tag), {
@@ -7,138 +8,159 @@ const el = (tag, cls, text) =>
 	});
 const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+// The extension's icons (ui.js).
+const ICONS = {
+	gear: '<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>',
+	bookmark: '<path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/>',
+	globe: '<circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>',
+};
+const icon = (name) => `<svg viewBox="0 0 24 24">${ICONS[name]}</svg>`;
+for (const s of document.querySelectorAll("[data-icon]"))
+	s.innerHTML = icon(s.dataset.icon);
+
 // ---- sample bookmarks and search ----
 
-const COLORS = [
-	"#ff8c6b",
-	"#3d2bff",
-	"#33a1e8",
-	"#d36fd0",
-	"#5fae32",
-	"#f2a516",
-	"#7f8bff",
-];
+// [title, domain, folder, description, words]. Favicons are saved in favicons/<domain>.png.
 const BOOKMARKS = [
 	[
 		"Firecrawl",
 		"firecrawl.dev",
+		"Scraping",
 		"Crawls websites and turns pages into clean markdown for AI.",
 		"web scraping crawler scrape website markdown",
 	],
 	[
 		"Apify",
 		"apify.com",
+		"Scraping",
 		"Runs web scrapers and browser automations in the cloud.",
 		"web scraping automation scrape website extract data",
 	],
 	[
 		"Browserless",
 		"browserless.io",
+		"Scraping",
 		"Hosted headless Chrome for Puppeteer and Playwright.",
 		"headless browser scrape website screenshot",
 	],
 	[
 		"ScrapingBee",
 		"scrapingbee.com",
+		"Scraping",
 		"Scraping API that handles proxies and headless browsers.",
 		"web scraping api proxy scrape website",
 	],
 	[
 		"Crawlee",
 		"crawlee.dev",
+		"Scraping",
 		"Library for building reliable crawlers in JavaScript and Python.",
 		"web scraping crawler library scrape website",
 	],
 	[
 		"Bright Data",
 		"brightdata.com",
+		"Scraping",
 		"Proxies and ready-made datasets for scraping at scale.",
 		"proxy datasets web scraping scrape website",
 	],
 	[
 		"Qdrant",
 		"qdrant.tech",
+		"Databases",
 		"Open-source vector database for similarity search and RAG.",
 		"vector database db embeddings semantic search rag",
 	],
 	[
 		"Pinecone",
 		"pinecone.io",
+		"Databases",
 		"Managed vector database for semantic search.",
 		"vector database db embeddings semantic search",
 	],
 	[
 		"Upstash",
 		"upstash.com",
+		"Databases",
 		"Serverless Redis, queues and vector storage.",
 		"redis queue vector database cache",
 	],
 	[
 		"Resend",
 		"resend.com",
+		"Email",
 		"Email API for developers, with React templates.",
 		"email api send emails transactional",
 	],
 	[
 		"Postmark",
 		"postmarkapp.com",
+		"Email",
 		"Transactional email with fast, reliable delivery.",
 		"email api send emails transactional password reset",
 	],
 	[
 		"Mailtrap",
 		"mailtrap.io",
+		"Email",
 		"Catches and inspects test emails before they go out.",
 		"email testing sandbox send emails",
 	],
 	[
 		"Coolors",
 		"coolors.co",
+		"Colors",
 		"Color palette generator for exploring and exporting palettes.",
 		"color palette colors pick generator",
 	],
 	[
 		"Figma",
 		"figma.com",
+		"Design",
 		"Collaborative interface design in the browser.",
 		"design ui prototype mockup",
 	],
 	[
 		"Supabase",
 		"supabase.com",
+		"Databases",
 		"Hosted Postgres with auth, storage and realtime APIs.",
 		"postgres database host auth backend",
 	],
 	[
 		"Neon",
 		"neon.tech",
+		"Databases",
 		"Serverless Postgres with branching and scale to zero.",
 		"postgres database host serverless",
 	],
 	[
 		"Stripe",
 		"stripe.com",
+		"Payments",
 		"Payments, subscriptions and invoicing APIs.",
 		"payments billing subscriptions checkout take",
 	],
 	[
 		"Lemon Squeezy",
 		"lemonsqueezy.com",
+		"Payments",
 		"Sells software and subscriptions, handling sales tax.",
 		"payments merchant subscriptions tax sell",
 	],
 	[
 		"Paddle",
 		"paddle.com",
+		"Payments",
 		"Billing for SaaS that covers payments and tax.",
 		"payments billing saas tax",
 	],
-].map(([title, domain, description, words], i) => ({
+].map(([title, domain, folder, description, words]) => ({
 	title,
 	domain,
+	folder,
 	description,
 	words,
-	color: COLORS[i % COLORS.length],
 }));
 const find = (title) => BOOKMARKS.find((b) => b.title === title);
 
@@ -181,36 +203,57 @@ function search(query) {
 		.map((r) => r.b);
 }
 
-// A result row as the extension draws it.
+// A result row as ui.js builds it: icon, title, domain, second line and the last folder.
 function row(b, second, delay = 0) {
-	const r = el("div", "row");
+	const r = el("div", "bs-row");
 	r.style.animationDelay = `${delay}s`;
-	// Sites that aren't bookmarked get a globe, since there's no favicon for them.
-	const fav = el(
-		"span",
-		b.color ? "fav" : "fav globe",
-		b.color ? b.title[0] : "",
+	if (b.folder) {
+		const img = el("img");
+		img.src = `favicons/${b.domain}.png`;
+		img.alt = "";
+		r.append(img);
+	} else r.insertAdjacentHTML("beforeend", icon("globe")); // a suggestion: no favicon for sites never visited
+	const main = el("div", "bs-main");
+	const line = el("div", "bs-line");
+	line.append(
+		el("span", "bs-title", b.title),
+		el("span", "bs-domain", b.domain),
 	);
-	if (b.color) fav.style.setProperty("--c", b.color);
-	else
-		fav.innerHTML =
-			'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg>';
-	const text = el("div");
-	const line = el("div", "line");
-	line.append(el("b", "", b.title), el("small", "", b.domain));
-	text.append(line, el("div", "desc", second || b.description));
-	r.append(fav, text);
+	main.append(line, el("div", "bs-line bs-desc", second || b.description));
+	r.append(main);
+	if (b.folder) r.append(el("div", "bs-folder", b.folder));
 	return r;
 }
 
+// Selection follows the mouse and the arrow keys, as in the extension.
+function selectable(list) {
+	const rows = () => [...list.querySelectorAll(".bs-row")];
+	const select = (r) =>
+		rows().forEach((x) => x.classList.toggle("bs-sel", x === r));
+	list.addEventListener("mousemove", (e) => {
+		const r = e.target.closest(".bs-row");
+		if (r) select(r);
+	});
+	return {
+		first: () => select(rows()[0]),
+		move(step) {
+			const all = rows();
+			const i = all.findIndex((x) => x.classList.contains("bs-sel"));
+			select(all[Math.min(Math.max(i + step, 0), all.length - 1)]);
+		},
+	};
+}
+
 const q = $("q");
+const results = selectable($("results"));
 function showResults() {
 	const found = search(q.value);
+	$("searchHint").hidden = !q.value.trim();
 	const empty = q.value.trim()
 		? [
 				el(
 					"div",
-					"empty",
+					"bs-empty",
 					"No sample bookmark fits. Try one of the searches above.",
 				),
 			]
@@ -218,8 +261,15 @@ function showResults() {
 	$("results").replaceChildren(
 		...(found.length ? found.map((b, i) => row(b, "", i * 0.04)) : empty),
 	);
+	results.first();
 }
 q.addEventListener("input", showResults);
+q.addEventListener("keydown", (e) => {
+	if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+		e.preventDefault();
+		results.move(e.key === "ArrowDown" ? 1 : -1);
+	}
+});
 $("tries").addEventListener("click", (e) => {
 	if (e.target.tagName !== "BUTTON") return;
 	q.value = e.target.textContent;
@@ -245,11 +295,11 @@ function press(key, on) {
 	if (held.size < 3) return;
 	const o = $("opened");
 	o.classList.add("on");
-	o.lastChild.textContent = "HeyJay is open.";
+	$("openedText").textContent = "HeyJay is open.";
 	clearTimeout(openedTimer);
 	openedTimer = setTimeout(() => {
 		o.classList.remove("on");
-		o.lastChild.textContent = "Tap all three";
+		$("openedText").textContent = "Tap all three";
 	}, 2200);
 }
 for (const [key, button] of Object.entries(keys)) {
@@ -277,20 +327,17 @@ $("model").addEventListener("click", (e) => {
 	const free = e.target === e.currentTarget.firstElementChild;
 	for (const b of e.currentTarget.children)
 		b.classList.toggle("on", b === e.target);
-	const price = $("price");
-	price.textContent = free ? "$0" : "1¢";
-	price.classList.remove("pop");
-	void price.offsetWidth; // restart the animation
-	price.classList.add("pop");
+	$("price").textContent = free ? "$0" : "1¢";
 	$("priceNote").textContent = free
 		? "Search and AI, both free."
-		: "Search stays free. AI costs about a cent a question.";
+		: "Search stays free. AI costs almost nothing.";
 });
 
 // ---- ask ----
 
 const QUESTIONS = [
 	{
+		q: "how do I take payments in my app?",
 		answer: "Stripe is the most flexible way to take payments and subscriptions. Lemon Squeezy and Paddle also handle sales tax for you.",
 		matches: [
 			["Stripe", "Checkout, subscriptions and invoicing APIs"],
@@ -308,9 +355,20 @@ const QUESTIONS = [
 				"chargebee.com",
 				"Subscription billing on top of your payment provider",
 			],
+			[
+				"Gumroad",
+				"gumroad.com",
+				"Sells digital products with a simple checkout",
+			],
+			[
+				"Recurly",
+				"recurly.com",
+				"Recurring billing and subscription management",
+			],
 		],
 	},
 	{
+		q: "where can I host a postgres database?",
 		answer: "Supabase gives you Postgres with auth and storage built in. Neon is serverless Postgres that scales to zero.",
 		matches: [
 			["Supabase", "Postgres plus auth, storage and realtime"],
@@ -327,6 +385,12 @@ const QUESTIONS = [
 				"aiven.io",
 				"Managed Postgres on the cloud of your choice",
 			],
+			[
+				"Render",
+				"render.com",
+				"Hosts web services with managed Postgres",
+			],
+			["Fly.io", "fly.io", "Runs apps and Postgres close to your users"],
 		],
 	},
 ];
@@ -337,92 +401,109 @@ const PHRASES = [
 	"Shaking the link tree…",
 	"Lining up the ducks…",
 ];
+const answerList = selectable($("answerList"));
 let question = 0;
 let asking = 0;
-function status(text) {
-	const s = el("div", "status");
-	s.append(el("span", "spin"), text);
-	return s;
+
+// The saved questions, as pills; the active one is the question shown.
+function showPills() {
+	$("questions").replaceChildren(
+		...QUESTIONS.map((x, i) => {
+			const b = el(
+				"button",
+				"bs-pill" + (i === question ? " bs-active" : ""),
+			);
+			b.append(el("span", "bs-pill-q", x.q));
+			b.addEventListener("click", () => {
+				question = i;
+				showPills();
+				showAnswer(); // a saved answer shows at once, as in the extension
+			});
+			return b;
+		}),
+	);
+	$("question").value = QUESTIONS[question].q;
 }
-$("questions").addEventListener("click", (e) => {
-	if (e.target.tagName !== "BUTTON") return;
-	question = [...e.currentTarget.children].indexOf(e.target);
-	for (const b of e.currentTarget.children)
-		b.classList.toggle("on", b === e.target);
-	$("question").textContent = e.target.textContent;
-	ask();
-});
+function showAnswer() {
+	asking++;
+	const { answer, matches, suggestions } = QUESTIONS[question];
+	$("answer").textContent = answer;
+	const rows = matches.map(([t, reason], i) =>
+		row(find(t), reason, 0.1 + i * 0.08),
+	);
+	const delay = 0.1 + matches.length * 0.08;
+	const header = el("div", "bs-section", "Suggestions");
+	header.style.animationDelay = `${delay}s`;
+	const web = suggestions.map(([title, domain, reason], i) =>
+		row({ title, domain }, reason, delay + 0.08 * (i + 1)),
+	);
+	$("answerList").replaceChildren(...rows, header, ...web);
+	answerList.first();
+}
 function ask() {
 	const mine = ++asking;
 	$("answer").replaceChildren(
-		status(PHRASES[Math.floor(Math.random() * PHRASES.length)]),
+		el("span", "bs-spin"),
+		PHRASES[Math.floor(Math.random() * PHRASES.length)],
 	);
-	setTimeout(
-		() => {
-			if (mine !== asking) return;
-			const { answer, matches, suggestions } = QUESTIONS[question];
-			const list = el("div", "list");
-			list.append(
-				...matches.map(([t, reason], i) =>
-					row(find(t), reason, 0.15 + i * 0.1),
-				),
-			);
-			// Sites found on the web that aren't bookmarked, under their own header as in the extension.
-			const web = el("div", "list");
-			const delay = 0.15 + matches.length * 0.1;
-			const header = el("div", "section", "Suggestions");
-			header.style.animationDelay = `${delay}s`;
-			web.append(
-				header,
-				...suggestions.map(([title, domain, reason], i) =>
-					row({ title, domain }, reason, delay + 0.1 * (i + 1)),
-				),
-			);
-			$("answer").replaceChildren(
-				el("div", "answer-text", answer),
-				list,
-				web,
-			);
-		},
-		calm ? 300 : 1300,
-	);
+	$("answerList").replaceChildren();
+	setTimeout(() => mine === asking && showAnswer(), calm ? 300 : 1300);
 }
 $("ask").addEventListener("click", ask);
+showPills();
 
-// ---- folder picks ----
+// ---- add-bookmark form ----
 
 const PAGES = [
-	["CSS grid layout - CSS | MDN", ["Dev", "Frontend", "CSS"]],
+	["CSS grid layout - CSS | MDN", ["Frontend", "CSS"]],
 	["Realtime Colors", ["Design", "Colors"]],
 	["Use the index, Luke", ["Dev", "Databases"]],
 ];
 let pageIndex = -1;
 let filing = 0;
+// A folder trail as the extension shows it: parents dimmed, the folder itself in bold.
+// A picked folder lands one level at a time.
+function showTrail(parts, land) {
+	const nodes = parts.map((name, i) => {
+		const last = i === parts.length - 1;
+		const n = el(
+			"span",
+			last ? "bs-last" : "bs-dim",
+			last ? name : `${name} › `,
+		);
+		if (land) {
+			n.classList.add("land");
+			n.style.animationDelay = `${i * 0.18}s`;
+		}
+		return n;
+	});
+	$("trail").replaceChildren(...nodes);
+}
 function file() {
 	const mine = ++filing;
 	pageIndex = (pageIndex + 1) % PAGES.length;
 	const [title, trail] = PAGES[pageIndex];
-	$("fileTitle").textContent = title;
-	$("trail").replaceChildren(el("span", "", "Bookmarks bar"));
-	$("fileNote").replaceChildren(el("span", "spin"), "Choosing folder…");
+	$("fileTitle").value = title;
+	showTrail(["Bookmarks bar"]);
+	$("fileNote").replaceChildren(el("span", "bs-spin"), "Choosing folder…");
 	setTimeout(
 		() => {
 			if (mine !== filing) return;
 			$("fileNote").replaceChildren();
-			const parts = trail
-				.slice(0, -1)
-				.map((name) => el("span", "", `${name} › `));
-			$("trail").replaceChildren(
-				...parts,
-				el("strong", "", trail.at(-1)),
-			);
+			showTrail(trail, true);
+			// the field lights up as the last folder lands, like a focused field in the extension
+			const t = $("trail");
+			setTimeout(() => {
+				t.classList.add("landed");
+				setTimeout(() => t.classList.remove("landed"), 900);
+			}, trail.length * 180);
 		},
 		calm ? 300 : 1000,
 	);
 }
 $("save").addEventListener("click", file);
-$("fileTitle").textContent = PAGES[0][0];
-$("trail").textContent = "Bookmarks bar";
+$("fileTitle").value = PAGES[0][0];
+showTrail(["Bookmarks bar"]);
 
 // Ask and the folder pick play once when they come into view.
 const seen = new IntersectionObserver(

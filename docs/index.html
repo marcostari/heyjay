@@ -55,7 +55,9 @@
 							>See what it does</a
 						>
 					</div>
-					<div class="small">For Chrome, Edge, Brave and Opera</div>
+					<div class="small">
+						For Chrome, Edge, Brave and other Chromium browsers
+					</div>
 				</div>
 				<img
 					class="demo"
@@ -88,17 +90,29 @@
 							<button>send emails</button>
 							<button>pick colors</button>
 						</div>
-						<div class="panel">
-							<input
-								id="q"
-								type="text"
-								value="scrape a website"
-								spellcheck="false"
-								autocomplete="off"
-								aria-label="Search the sample bookmarks"
-							/>
+						<div class="bs-panel">
+							<div class="bs-head">
+								<input
+									class="bs-input"
+									id="q"
+									type="text"
+									value="scrape a website"
+									placeholder="Search bookmarks"
+									spellcheck="false"
+									autocomplete="off"
+									aria-label="Search the sample bookmarks"
+								/>
+								<span class="bs-hint" id="searchHint"
+									><kbd>⇧↵</kbd>Ask</span
+								>
+								<span
+									class="bs-icon"
+									data-icon="bookmark"
+								></span>
+								<span class="bs-icon" data-icon="gear"></span>
+							</div>
 							<div
-								class="list"
+								class="bs-list"
 								id="results"
 								aria-live="polite"
 							></div>
@@ -117,7 +131,7 @@
 							<button data-key="space" class="wide">Space</button>
 						</div>
 						<div class="opened" id="opened">
-							<img src="icon.svg" alt="" /><span
+							<img src="icon.svg" alt="" /><span id="openedText"
 								>Tap all three</span
 							>
 						</div>
@@ -141,44 +155,63 @@
 							Ask in plain words. Get a short answer and the
 							bookmarks that fit.
 						</p>
-						<div class="panel">
-							<div class="head">
-								<span id="question"
-									>how do I take payments in my app?</span
-								>
-								<button class="hint" id="ask">
+						<div class="bs-panel">
+							<div class="bs-head">
+								<input
+									class="bs-input"
+									id="question"
+									type="text"
+									readonly
+									aria-label="Question"
+								/>
+								<button class="bs-hint" id="ask">
 									<kbd>⇧↵</kbd>Ask
 								</button>
+								<span
+									class="bs-icon"
+									data-icon="bookmark"
+								></span>
+								<span class="bs-icon" data-icon="gear"></span>
 							</div>
-							<div class="pills" id="questions">
-								<button class="on">
-									how do I take payments in my app?
-								</button>
-								<button>
-									where can I host a postgres database?
-								</button>
-							</div>
-							<div id="answer" aria-live="polite"></div>
+							<div class="bs-pills" id="questions"></div>
+							<div
+								class="bs-answer"
+								id="answer"
+								aria-live="polite"
+							></div>
+							<div class="bs-list" id="answerList"></div>
 						</div>
 					</div>
 
 					<div class="tile t-file">
 						<h3>Knows where things go</h3>
 						<p>Save a page and HeyJay picks its folder.</p>
-						<div class="panel">
-							<div class="form">
-								<b>Add bookmark</b>
-								<label>Title</label>
-								<div class="field" id="fileTitle"></div>
-								<label
-									>Folder
-									<span class="note" id="fileNote"></span
-								></label>
-								<div
-									class="field trail"
-									id="trail"
-									aria-live="polite"
-								></div>
+						<div class="bs-panel">
+							<div class="bs-form">
+								<div class="bs-form-title">Add bookmark</div>
+								<label class="bs-field"
+									><div class="bs-label">
+										<span>Title</span>
+									</div>
+									<input id="fileTitle" type="text" readonly
+								/></label>
+								<div class="bs-field">
+									<div class="bs-label">
+										<span>Folder</span
+										><span
+											class="bs-note"
+											id="fileNote"
+										></span>
+									</div>
+									<div class="bs-frow">
+										<div
+											class="bs-trail"
+											id="trail"
+											aria-live="polite"
+										></div>
+										<span class="bs-small">Change…</span>
+									</div>
+								</div>
 							</div>
 						</div>
 						<button class="link" id="save">Try another page</button>
@@ -210,8 +243,8 @@
 					<li>
 						<h3>Add HeyJay</h3>
 						<p>
-							Install it in Chrome, Edge, Brave or Opera. Your
-							bookmarks are already there.
+							Install it in Chrome, Edge, Brave or another
+							Chromium browser. Your bookmarks are already there.
 						</p>
 					</li>
 					<li>
