@@ -14,8 +14,8 @@ Features first, one at a time, each specced, built and committed before the next
 - [x] **Open-source groundwork.** MIT license, README, release zip (`npm run release`).
 - [x] **First run without a key.** Keyword search works on install; the settings page explains what the OpenRouter key adds (descriptions, Ask, folder picks) and what it costs, without amounts, which change.
 - [x] **Screenshots and a short GIF.** In `docs/`, captured by `npm run media` from the real UI with sample bookmarks, and shared by the README, the website and the store listings. The screenshots are 1280×800 at 2x; the store listings need them scaled to 1280×800.
-- [ ] **Public GitHub repository.**
-- [ ] **Website and privacy policy.** GitHub Pages from `docs/` on `main`: plain `index.html` and `privacy.html` with one stylesheet. The home page has what HeyJay does, the GIF, a few features, install links and links to the repository and the privacy policy. The privacy policy: bookmarks and settings stay in the browser; page text, bookmark details and questions go to OpenRouter only with the user's own key; no servers, no analytics.
+- [ ] **Public GitHub repository.** Then turn on GitHub Pages from `docs/` on `main`, which serves the website at marcostari.github.io/heyjay.
+- [x] **Website and privacy policy.** `docs/index.html` (what HeyJay does, the GIF, an interactive grid of features run by `docs/site.js`, getting started) and `docs/privacy.html` (what stays in the browser, what goes to OpenRouter and only with the user's key, why each permission), sharing `docs/style.css`. Download links point to the latest GitHub release until the store listings exist.
 - [ ] **Chrome Web Store listing.** One-time $5 developer account, single-purpose statement, description, screenshots, privacy policy link, data-use answers, and permission justifications, including access to all sites for reading pages to describe them.
 - [ ] **Edge Add-ons listing.** Same package and texts, free account.
 

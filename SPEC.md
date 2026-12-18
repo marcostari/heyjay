@@ -102,7 +102,7 @@ scripts/try-enrich.mjs describe a sample of exported bookmarks (npm run try)
 scripts/release.mjs    zip the extension files from HEAD into dist/ (npm run release)
 scripts/media.mjs      capture docs/*.png and docs/demo.gif from scripts/media/ (npm run media)
 scripts/media/         stage page: the real UI and settings page with sample bookmarks
-docs/                  README and store media
+docs/                  website (index.html, privacy.html, style.css, site.js for the feature grid's mini UIs, icon.svg copied from icons/) and README/store media
 package.json           {"type": "module"}, test, try, release and media scripts
 README.md              install, setup, development, release
 LICENSE                MIT
