@@ -6,7 +6,7 @@ Features first, one at a time, each specced, built and committed before the next
 
 - [x] **Chromium browsers.** Works in Chrome, Brave and Opera on Mac and in Edge and Brave on Windows. Vivaldi untested; Arc skipped (being discontinued). Firefox only if people ask for it; Safari skipped.
 - [x] **Web search off.** A setting to turn off web search in Ask, which is paid whatever the model. Ask then answers from the bookmarks only, with no suggested sites.
-- [ ] **Models without strict replies.** So free models work. Ask for a strict JSON reply only when OpenRouter's model list says the model supports it; otherwise describe the format in the prompt and rely on the existing lenient parsing and validation. Decide: how descriptions handle free models' daily request limits, and which free models to test and name in the README.
+- [x] **Models without strict replies.** Free models work: a strict JSON reply is asked for only when OpenRouter's model list says the model supports it, and reasoning is left on when the model can't turn it off. Hitting the free models' daily limit pauses descriptions until it resets and says so. The README says what kind of model to pick.
 
 ## 2. Publishing
 

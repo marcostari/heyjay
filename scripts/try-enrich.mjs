@@ -108,14 +108,12 @@ for (let i = 0; i < sample.length; i += 10) {
 		path: b.path,
 		page: pages[j],
 	}));
-	const { res, data, text } = await chat(settings, {
+	const { res, data, text, error } = await chat(settings, {
 		messages: buildMessages(req),
 		schema: SCHEMA,
 	});
-	if (!res.ok || data.error) {
-		console.error(
-			`Model error (HTTP ${res.status}): ${data.error?.message || "unknown"}`,
-		);
+	if (error) {
+		console.error(`Model error (HTTP ${res.status}): ${error}`);
 		process.exit(1);
 	}
 	tokens += data.usage?.total_tokens || 0;

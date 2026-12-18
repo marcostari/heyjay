@@ -9,7 +9,7 @@ HeyJay adds a fast, no bs search to your browser's own bookmarks. There's no new
 - **Search by what a page is about.** AI reads each bookmarked page once and describes it, so "scrape a website" finds the right tool even when its title doesn't say so.
 - **Zero maintenance.** New bookmarks are described in the background, however many you have.
 - **Knows where new bookmarks go.** When you add a page, HeyJay suggests the right folder among yours.
-- **Costs almost nothing to run.** Each bookmark is described once, with a small, inexpensive model you choose. Searching is free.
+- **Free to run.** Searching your bookmarks costs nothing. A small model of your choice can describe each bookmark once to make the search more accurate, and lets you find bookmarks by asking questions. Paid models cost very little, and free ones cost nothing.
 - **Light and quick.** Opens instantly and works from the keyboard. No account, no servers of its own.
 
 Works in Chrome, Edge, Brave and Opera.
@@ -31,6 +31,8 @@ Out of the box, HeyJay matches words in your bookmarks' titles, addresses and fo
 3. Click **Describe now**. New bookmarks are described automatically from then on.
 
 The key also lets you ask questions and get folder suggestions when you add a bookmark.
+
+You can pick any model on OpenRouter in the settings. A small, fast, inexpensive one is enough. Models that support structured outputs give the most reliable replies, and very small ones (a few billion parameters) may return nothing usable. Free models (ids ending in `:free`) cost nothing. OpenRouter allows 50 free-model requests a day in total, or 1,000 once you've bought $10 of credits, and each request describes 10 bookmarks. Your [OpenRouter privacy settings](https://openrouter.ai/settings/privacy) may block some free models, since some of their providers log prompts.
 
 ## Use
 

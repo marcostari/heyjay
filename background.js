@@ -6,7 +6,7 @@ import {
 	parseReply,
 	SCHEMA as ENRICH_SCHEMA,
 } from "./lib/enrich.js";
-import { chat } from "./lib/llm.js";
+import { chat, rateLimit } from "./lib/llm.js";
 import { buildAskMessages, parseAskReply } from "./lib/ask.js";
 import {
 	buildFileMessages,
@@ -104,14 +104,20 @@ async function ask(q, seq) {
 		};
 	const items = await getIndex();
 	const web = settings.webSearch;
-	const { res, data, text } = await chat(settings, {
+	const { res, text, error } = await chat(settings, {
 		messages: buildAskMessages(items, q, web),
 		web,
 	});
-	if (res.status === 429)
-		return { seq, error: "Rate limited, try again in a minute." };
-	if (!res.ok || data.error)
-		return { seq, error: data.error?.message || `HTTP ${res.status}` };
+	if (res.status === 429) {
+		const { until, daily } = rateLimit(res, settings.model);
+		return {
+			seq,
+			error: daily
+				? `The daily limit for free models is used up until ${new Date(until).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}. It covers all free models, so pick a paid one in Settings to keep asking.`
+				: "Rate limited, try again in a minute.",
+		};
+	}
+	if (error) return { seq, error };
 	const { answer, matches, suggestions } = parseAskReply(
 		text,
 		items.length,
@@ -182,12 +188,11 @@ async function suggestFolder(page) {
 		const titles = (samples[i.parentId] ??= []);
 		if (titles.length < 5) titles.push(i.title);
 	}
-	const { res, data, text } = await chat(settings, {
+	const { text, error } = await chat(settings, {
 		messages: buildFileMessages(list, samples, page),
 		schema: FILE_SCHEMA,
 	});
-	if (!res.ok || data.error)
-		return { error: data.error?.message || `HTTP ${res.status}` };
+	if (error) return { error };
 	const { folderIndex, enrichment } = parseFileReply(text, list.length);
 	if (folderIndex == null) return { error: "No folder in reply" };
 	return { folderId: list[folderIndex].id, enrichment };
@@ -374,14 +379,6 @@ async function fetchPage(url, signal) {
 	}
 }
 
-function resetTime(res) {
-	const retry = Number(res.headers.get("retry-after"));
-	if (retry > 0) return Date.now() + retry * 1000;
-	const reset = Number(res.headers.get("x-ratelimit-reset"));
-	if (reset > Date.now()) return reset;
-	return Date.now() + 60_000;
-}
-
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // Describes one batch. Returns { results: url -> enrichment, missing: urls absent from the reply };
@@ -396,22 +393,23 @@ async function processBatch(batch, settings, signal) {
 		page: pages[i],
 	}));
 
-	const { res, data, text } = await chat(
+	const { res, data, text, error } = await chat(
 		settings,
 		{ messages: buildMessages(items), schema: ENRICH_SCHEMA },
 		signal,
 	);
 	if (res.status === 429) {
+		const { until, daily } = rateLimit(res, settings.model);
 		await patchState({
-			pausedUntil: resetTime(res),
-			lastError: "Rate limited",
+			pausedUntil: until,
+			lastError: daily
+				? "The daily limit for free models is used up. It covers all free models: pick a paid one, or buy $10 of OpenRouter credits to get 1,000 free requests a day instead of 50."
+				: "Rate limited",
 		});
 		throw Object.assign(new Error("Rate limited"), { rateLimited: true });
 	}
 	signal.throwIfAborted(); // a stop while reading the reply is a stop, not a failed batch
-	if (!res.ok || data.error) {
-		throw new Error(data.error?.message || `HTTP ${res.status}`);
-	}
+	if (error) throw new Error(error);
 
 	const { results: byId } = parseReply(
 		text,
@@ -501,7 +499,11 @@ async function runEnrichment() {
 					!runCtl.signal.aborted &&
 					!failures.some((e) => e.rateLimited)
 				)
-					await patchState({ lastError: other.message });
+					// Stays stopped until "Describe now", like a click on Stop.
+					await patchState({
+						lastError: other.message,
+						stopped: true,
+					});
 				break;
 			}
 			await patchState({
