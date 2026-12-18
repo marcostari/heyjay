@@ -2,7 +2,7 @@
 
 A Chrome extension (Manifest V3) that opens a search over the user's Chrome bookmarks with a keyboard shortcut. An LLM adds a description, tags and use cases to each bookmark once, in the background, so queries like "vector db" or "scrape a website" find the right tools.
 
-Runs only on the user's Mac, loaded unpacked. Plain JavaScript, no build step, no runtime dependencies.
+Runs in Chromium browsers (Chrome, Edge, Brave, Opera), loaded unpacked or from a release zip. Plain JavaScript, no build step, no runtime dependencies.
 
 ## Scope
 
@@ -98,6 +98,9 @@ overlay.js             injected: shadow host, toggle, key isolation
 popup.html, popup.js   fallback UI
 options.html, options.js
 tests/*.test.js        node --test for the pure modules
-package.json           {"type": "module"}, test script only
-README.md              install and setup
+scripts/try-enrich.mjs describe a sample of exported bookmarks (npm run try)
+scripts/release.mjs    zip the extension files from HEAD into dist/ (npm run release)
+package.json           {"type": "module"}, test, try and release scripts
+README.md              install, setup, development, release
+LICENSE                MIT
 ```

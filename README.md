@@ -1,36 +1,66 @@
 # HeyJay
 
-A quick search over your Chrome bookmarks, opened with a keyboard shortcut. An LLM (via OpenRouter) describes and tags each bookmark once, in the background, so searches like "vector db" or "scrape a website" find the right ones.
+A smarter search for the bookmarks you already have.
+
+<!-- Placeholder: short GIF of the shortcut opening the search, a query, and Enter opening a bookmark (docs/demo.gif). -->
+
+HeyJay adds a fast, no bs search to your browser's own bookmarks. There's no new app to move to and no account to create: keep saving bookmarks the way you always have, and press a shortcut on any page to find them.
+
+- **Search by what a page is about.** AI reads each bookmarked page once and describes it, so "scrape a website" finds the right tool even when its title doesn't say so.
+- **Zero maintenance.** New bookmarks are described in the background, however many you have.
+- **Knows where new bookmarks go.** When you add a page, HeyJay suggests the right folder among yours.
+- **Costs almost nothing to run.** Each bookmark is described once, with a small, inexpensive model you choose. Searching is free.
+- **Light and quick.** Opens instantly and works from the keyboard. No account, no servers of its own.
+
+Works in Chrome, Edge, Brave and Opera.
+
+<!-- Placeholder: screenshots of the search with results, an answer to a question, and the settings page (docs/*.png). -->
 
 ## Install
 
-1. Open `chrome://extensions` and turn on **Developer mode**.
-2. Click **Load unpacked** and select this folder.
+1. Download the zip from the latest release and unzip it, or clone this repository.
+2. Open `chrome://extensions` (`edge://extensions` in Edge) and turn on **Developer mode**.
+3. Click **Load unpacked** and select the folder.
 
-## Set up
+## Turn on AI descriptions
 
-1. Open the extension's options page (Details → Extension options).
-2. Paste your OpenRouter API key. Optionally type another model; the default is `deepseek/deepseek-v4.1-flash-1214`.
-3. Click **Describe now**. Nothing is described until you do. Progress is shown on the same page; after that, new bookmarks are described automatically in the background.
+Out of the box, HeyJay matches words in your bookmarks' titles, addresses and folder names. To also match what each page is about:
 
-Search works without a key, on title, URL and folder.
+1. Get an API key from [OpenRouter](https://openrouter.ai/keys).
+2. Open HeyJay's settings and paste the key.
+3. Click **Describe now**. New bookmarks are described automatically from then on.
+
+The key also lets you ask questions and get folder suggestions when you add a bookmark.
 
 ## Use
 
-Press `Command+Shift+Space` (`Ctrl+Shift+Space` elsewhere). Arrows select, Enter opens in the current tab, `Command+Enter` in a new tab, Esc closes. `Shift+Enter` asks the text as a question: the model answers with matching bookmarks plus a few suggested sites found with web search. Each question costs about a cent (web search $0.007 plus tokens). The bookmark icon next to the gear adds the current page (or edits it if already bookmarked): the AI picks the folder and you can change the title, URL and folder before saving. The gear (or `Command+,`) opens the settings. On pages where Chrome blocks extensions (`chrome://`, new tab page, Web Store) the search opens as a popup instead.
+Press <kbd>⌘</kbd><kbd>⇧</kbd><kbd>Space</kbd> on any page.
 
-## Change the shortcut
+| Keys | Action |
+| --- | --- |
+| <kbd>↑</kbd> <kbd>↓</kbd> | Select |
+| <kbd>↩</kbd> | Open |
+| <kbd>⌘</kbd><kbd>↩</kbd> | Open in a new tab |
+| <kbd>⇧</kbd><kbd>↩</kbd> | Ask what you typed as a question: matching bookmarks plus a few sites from the web |
+| <kbd>⌘</kbd><kbd>,</kbd> | Settings |
+| <kbd>esc</kbd> | Close |
 
-Click the shortcut in the settings page, or open `chrome://extensions/shortcuts`.
+On Windows, use <kbd>Ctrl</kbd> in place of <kbd>⌘</kbd>.
 
-## Tests
+The bookmark button in the search adds the current page, or edits it if it's already bookmarked. To change the shortcut, click it in the settings.
 
-`npm test` (or `node --test tests/*.test.js`). No dependencies to install.
+## Develop
 
-To check description quality on real bookmarks (after changing the prompt or model), export your bookmarks from Chrome (bookmark manager → ⋮ → Export bookmarks), copy `.env.example` to `.env` with your OpenRouter key, and run:
+No build step and no dependencies. Load the repository folder unpacked, and reload the extension after a change.
 
-```
-npm run try -- ~/Downloads/bookmarks.html --sample 20 --query "vector db" --query "scrape a website"
-```
+- `npm test` runs the tests.
+- `npm run try -- <bookmarks.html>` describes a sample of your exported bookmarks with the extension's prompt, to check a prompt or model change. It reads your OpenRouter key from `.env` (see `.env.example`).
 
-It describes a random sample with the extension's prompt, prints the results, tokens and cost, then runs the queries over all your bookmarks. `--model` tries a different model.
+## Release
+
+1. Raise `version` in `manifest.json`, commit, and tag the commit (e.g. `v0.2.0`).
+2. Run `npm run release`. It zips the extension from the last commit into `dist/heyjay-<version>.zip`.
+
+## License
+
+[MIT](LICENSE)
