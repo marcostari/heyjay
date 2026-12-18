@@ -17,28 +17,37 @@ const html = `<!doctype html><html><head>
 </body></html>`;
 
 test("extracts title, description and headings with entities decoded", () => {
-  const p = extractPage(html);
-  assert.equal(p.title, "Acme & Co – Docs");
-  assert.equal(p.description, 'Build "fast" things');
-  assert.deepEqual(p.headings, ["Welcome home", "Getting started"]);
+	const p = extractPage(html);
+	assert.equal(p.title, "Acme & Co – Docs");
+	assert.equal(p.description, 'Build "fast" things');
+	assert.deepEqual(p.headings, ["Welcome home", "Getting started"]);
 });
 
 test("visible text drops scripts, styles, comments and the head", () => {
-  const { text } = extractPage(html);
-  assert.equal(text, "Welcome home Getting started Hello world <3 A");
+	const { text } = extractPage(html);
+	assert.equal(text, "Welcome home Getting started Hello world <3 A");
 });
 
 test("falls back to og:description", () => {
-  const p = extractPage('<meta property="og:description" content="Only OG"><title>t</title>');
-  assert.equal(p.description, "Only OG");
+	const p = extractPage(
+		'<meta property="og:description" content="Only OG"><title>t</title>',
+	);
+	assert.equal(p.description, "Only OG");
 });
 
 test("caps text length and heading count", () => {
-  const p = extractPage("<body>" + "<h2>h</h2>".repeat(9) + "word ".repeat(1000) + "</body>");
-  assert.equal(p.headings.length, 5);
-  assert.equal(p.text.length, 1000);
+	const p = extractPage(
+		"<body>" + "<h2>h</h2>".repeat(9) + "word ".repeat(1000) + "</body>",
+	);
+	assert.equal(p.headings.length, 5);
+	assert.equal(p.text.length, 1000);
 });
 
 test("tolerates empty input", () => {
-  assert.deepEqual(extractPage(""), { title: "", description: "", headings: [], text: "" });
+	assert.deepEqual(extractPage(""), {
+		title: "",
+		description: "",
+		headings: [],
+		text: "",
+	});
 });
