@@ -1,7 +1,8 @@
-// Captures the README and store media into docs/ from scripts/media/stage.html: screenshots of the search, an answer,
-// the add-bookmark form and the settings page (1280×800 at 2x), demo.gif, and hero.mp4 for the website, with everyday
-// bookmarks. Needs Google Chrome and ffmpeg.
-// Usage: npm run media [-- scene...], e.g. npm run media -- search demo hero
+// Captures media from scripts/media/stage.html. Into docs/: README screenshots of the search, an answer, the
+// add-bookmark form and the settings page (1280×800 at 2x), demo.gif, and hero.mp4 for the website. Into store/: the
+// Chrome Web Store screenshots (1280×800) and marquee tile (1400×560). The website and store use everyday bookmarks.
+// Needs Google Chrome and ffmpeg.
+// Usage: npm run media [-- scene...], e.g. npm run media -- search demo hero store
 import fs from "node:fs";
 import http from "node:http";
 import os from "node:os";
@@ -10,7 +11,6 @@ import { execFileSync } from "node:child_process";
 import { chromium } from "playwright-core";
 
 const root = path.resolve(import.meta.dirname, "..");
-const out = path.join(root, "docs");
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // Serves only what the stage loads, so nothing else in the folder (like .env) is reachable.
@@ -66,15 +66,14 @@ async function load(page, scene, set = "tech") {
 }
 
 const input = (page) => page.locator(".bs-input");
+const sample = (page, key) => page.evaluate((k) => stage[k], key);
 
 const SHOTS = {
 	async search(page) {
-		await input(page).pressSequentially("scrape a website");
+		await input(page).pressSequentially(await sample(page, "search"));
 	},
 	async ask(page) {
-		await input(page).pressSequentially(
-			"how do I take payments in my app?",
-		);
+		await input(page).pressSequentially(await sample(page, "question"));
 		await page.keyboard.press("Shift+Enter");
 	},
 	async add(page) {
@@ -89,38 +88,51 @@ const SHOTS = {
 			.evaluate((h) => window.scrollTo(0, h.offsetTop - 24));
 	},
 };
+SHOTS.marquee = SHOTS.ask;
 
-async function shot(scene) {
-	const page = await newPage(2);
-	await load(page, scene);
+async function shot(
+	scene,
+	{ set = "tech", scale = 2, viewport, file = `docs/${scene}.png` } = {},
+) {
+	const page = await newPage(scale, viewport);
+	await load(page, scene, set);
 	await SHOTS[scene](page);
 	await page.waitForLoadState("networkidle");
 	await wait(400);
-	await page.screenshot({ path: path.join(out, `${scene}.png`) });
+	save(file, await page.screenshot());
 	await page.context().close();
 }
 
-// The demos: the sample set, the question asked, the start of its answer, the file (a GIF for the README, a sharper
-// 2x video for the website) and its pixel scale.
-const DEMOS = {
-	demo: {
-		set: "tech",
-		question: "how do I take payments in my app?",
-		answer: "Stripe is the most flexible",
-		file: "demo.gif",
-		scale: 1,
-	},
-	hero: {
+function save(file, data) {
+	fs.mkdirSync(path.join(root, path.dirname(file)), { recursive: true });
+	fs.writeFileSync(path.join(root, file), data);
+	console.log(file);
+}
+
+// The Chrome Web Store images, at its exact sizes.
+async function store() {
+	for (const scene of ["search", "ask", "add", "settings"])
+		await shot(scene, {
+			set: "everyday",
+			scale: 1,
+			file: `store/${scene}.png`,
+		});
+	await shot("marquee", {
 		set: "everyday",
-		question: "what can I cook from my fridge?",
-		answer: "Supercook finds recipes",
-		file: "hero.mp4",
-		scale: 2,
-	},
+		scale: 1,
+		viewport: { width: 1400, height: 560 },
+		file: "store/marquee.png",
+	});
+}
+
+// The demos: the sample set, the file (a GIF for the README, a sharper 2x video for the website) and its pixel scale.
+const DEMOS = {
+	demo: { set: "tech", file: "docs/demo.gif", scale: 1 },
+	hero: { set: "everyday", file: "docs/hero.mp4", scale: 2 },
 };
 
 // Records frames while the demo plays in real time, then encodes them with each frame's real duration.
-async function demo({ set, question, answer, file, scale }) {
+async function demo({ set, file, scale }) {
 	const page = await newPage(scale, { width: 960, height: 680 });
 	await load(page, "demo", set);
 	const keys = (labels) => page.evaluate((l) => stage.keys(l), labels);
@@ -137,14 +149,16 @@ async function demo({ set, question, answer, file, scale }) {
 	await page.evaluate(() => stage.openPanel());
 	await wait(900);
 	await keys([]);
-	await input(page).pressSequentially(question, { delay: 45 });
+	await input(page).pressSequentially(await sample(page, "question"), {
+		delay: 45,
+	});
 	await wait(500);
 	await keys(["⇧", "↵"]);
 	await wait(500);
 	await page.keyboard.press("Shift+Enter");
 	await wait(800);
 	await keys([]);
-	await page.getByText(answer).waitFor();
+	await page.getByText(await sample(page, "answer")).waitFor();
 	await wait(2200); // time to read the answer
 	await keys(["↓"]);
 	for (let i = 0; i < 2; i++) {
@@ -201,26 +215,21 @@ async function demo({ set, question, answer, file, scale }) {
 					"-movflags",
 					"+faststart",
 				]),
-		path.join(out, file),
+		path.join(root, file),
 	]);
 	fs.rmSync(dir, { recursive: true });
+	console.log(file);
 }
 
 const scenes = process.argv.slice(2);
 const wanted = scenes.length
 	? scenes
-	: [...Object.keys(SHOTS), ...Object.keys(DEMOS)];
-fs.mkdirSync(out, { recursive: true });
+	: ["search", "ask", "add", "settings", "demo", "hero", "store"];
 try {
 	for (const scene of wanted) {
 		if (DEMOS[scene]) await demo(DEMOS[scene]);
+		else if (scene === "store") await store();
 		else await shot(scene);
-		console.log(
-			path.relative(
-				root,
-				path.join(out, DEMOS[scene]?.file || `${scene}.png`),
-			),
-		);
 	}
 } finally {
 	await browser.close();

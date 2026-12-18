@@ -242,6 +242,44 @@
 			.box {
 				width: 680px;
 			}
+			.brand {
+				display: none;
+			}
+			/* The store's marquee tile: the name and tagline beside the window. */
+			.marquee .brand {
+				position: absolute;
+				left: 72px;
+				top: 72px;
+				display: flex;
+				align-items: center;
+				gap: 14px;
+				font-size: 34px;
+				font-weight: 800;
+				color: #1b0f8f;
+			}
+			.marquee .brand img {
+				width: 52px;
+				height: 52px;
+			}
+			.marquee .caption {
+				left: 72px;
+				top: 168px;
+				width: 480px;
+				font-size: 48px;
+				line-height: 1.08;
+			}
+			.marquee .window {
+				left: 620px;
+				right: -60px;
+				top: 112px;
+			}
+			.marquee .jay {
+				right: 120px;
+				top: 14px;
+			}
+			.marquee .backdrop {
+				padding-top: 28px;
+			}
 			.keys {
 				position: absolute;
 				left: 50%;
@@ -281,6 +319,7 @@
 		<div class="blob pink"></div>
 		<div class="blob orange"></div>
 		<div class="blob lime"></div>
+		<div class="brand"><img src="/icons/icon-128.png" alt="" />HeyJay</div>
 		<h1 class="caption"></h1>
 		<svg class="jay" viewBox="0 0 100 100">
 			<defs>

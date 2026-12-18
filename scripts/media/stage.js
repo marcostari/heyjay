@@ -1,8 +1,18 @@
 // Runs the real search UI and settings page against sample bookmarks, for scripts/media.mjs to capture.
-// Scenes (?scene=): search, ask, add, settings, demo; ?set= picks the sample set (sample.js).
+// Scenes (?scene=): search, ask, add, settings, demo, marquee; ?set= picks the sample set (sample.js).
 // The capture script drives them with real key presses.
 import { search } from "../../lib/search.js";
-import { ITEMS, FOLDERS, folderOf, ASK, HISTORY, PAGE } from "./sample.js";
+import {
+	ITEMS,
+	FOLDERS,
+	folderOf,
+	ASK,
+	SEARCH,
+	QUESTION,
+	HISTORY,
+	PAGE,
+	ADD,
+} from "./sample.js";
 
 const $ = (s) => document.querySelector(s);
 const scene = new URLSearchParams(location.search).get("scene") || "search";
@@ -24,16 +34,12 @@ const db = {
 
 const pages = {
 	page: PAGE,
-	mdn: {
-		url: "https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_grid_layout",
-		title: "CSS grid layout - CSS | MDN",
-		colors: ["#3d2bff", "#5fb7f0", "#b4ff7a"],
-	},
+	add: ADD.page,
 	settings: { url: "chrome-extension://heyjay/options.html" },
 };
 let current =
 	scene === "add"
-		? pages.mdn
+		? pages.add
 		: scene === "settings"
 			? pages.settings
 			: pages.page;
@@ -78,12 +84,10 @@ async function handle(msg) {
 		case "suggestFolder":
 			await sleep(400);
 			return {
-				folderId: folderOf("Bookmarks bar / Dev / Frontend / CSS"),
-				enrichment: {
-					description: "MDN guide to CSS grid layout.",
-					tags: ["css grid"],
-					uses: ["lay out a page with css grid"],
-				},
+				folderId: folderOf(
+					["Bookmarks bar", ...ADD.folder.split("/")].join(" / "),
+				),
+				enrichment: ADD.enrichment,
 			};
 		case "open": {
 			const item = ITEMS.find((i) => i.url === msg.url);
@@ -172,6 +176,7 @@ const captions = {
 	ask: "Ask, and your bookmarks answer",
 	add: "Knows where new bookmarks go",
 	settings: "Use any model, even a free one",
+	marquee: "A smarter search for the bookmarks you already have",
 };
 $(".caption").textContent = captions[scene] || "";
 show(current);
@@ -180,6 +185,9 @@ else if (scene !== "demo") openPanel();
 
 // For the capture script.
 globalThis.stage = {
+	search: SEARCH,
+	question: QUESTION,
+	answer: ASK.answer,
 	openPanel,
 	keys(labels) {
 		const k = $(".keys");

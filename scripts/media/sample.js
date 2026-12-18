@@ -504,11 +504,13 @@ const EVERYDAY = [
 ];
 
 const DAY = 864e5;
-// The rest of each set: the most opened bookmarks first, the answer to the demo's question (matches by title), the
-// earlier questions and the page HeyJay opens over.
+// The rest of each set: the most opened bookmarks first, what the scenes search for and ask, the answer (matches by
+// title), the earlier questions, the page HeyJay opens over and the page the add-bookmark scene files.
 const SETS = {
 	tech: {
 		raw: TECH,
+		search: "scrape a website",
+		question: "how do I take payments in my app?",
 		opened: [
 			"Qdrant",
 			"Stripe",
@@ -553,9 +555,24 @@ const SETS = {
 			title: "Shipping side projects",
 			colors: ["#7f8bff", "#efa3ff", "#ffda6b"],
 		},
+		add: {
+			page: {
+				url: "https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_grid_layout",
+				title: "CSS grid layout - CSS | MDN",
+				colors: ["#3d2bff", "#5fb7f0", "#b4ff7a"],
+			},
+			folder: "Dev/Frontend/CSS",
+			enrichment: {
+				description: "MDN guide to CSS grid layout.",
+				tags: ["css grid"],
+				uses: ["lay out a page with css grid"],
+			},
+		},
 	},
 	everyday: {
 		raw: EVERYDAY,
+		search: "travel abroad",
+		question: "what can I cook from my fridge?",
 		opened: [
 			"Budget Bytes",
 			"Duolingo",
@@ -597,6 +614,19 @@ const SETS = {
 			title: "Weeknight dinner ideas",
 			colors: ["#7f8bff", "#efa3ff", "#ffda6b"],
 		},
+		add: {
+			page: {
+				url: "https://www.bbcgoodfood.com/recipes/easy-banana-bread",
+				title: "Easy banana bread recipe | BBC Good Food",
+				colors: ["#3d2bff", "#5fb7f0", "#b4ff7a"],
+			},
+			folder: "Recipes/Baking",
+			enrichment: {
+				description: "Easy banana bread recipe from BBC Good Food.",
+				tags: ["banana bread", "baking"],
+				uses: ["bake banana bread"],
+			},
+		},
 	},
 };
 const set = SETS[new URLSearchParams(location.search).get("set")] || SETS.tech;
@@ -623,7 +653,7 @@ function folderId(path) {
 	}
 	return parent;
 }
-folderId("Dev/Frontend/CSS"); // where the add-bookmark scene files its page
+folderId(set.add.folder); // where the add-bookmark scene files its page
 FOLDERS.push({ id: "2", parentId: "0", path: "Other bookmarks" });
 
 // Index items as the worker builds them.
@@ -647,7 +677,13 @@ export const ITEMS = RAW.map(
 
 export const folderOf = (path) => FOLDERS.find((f) => f.path === path).id;
 
-export const { history: HISTORY, page: PAGE } = set;
+export const {
+	search: SEARCH,
+	question: QUESTION,
+	history: HISTORY,
+	page: PAGE,
+	add: ADD,
+} = set;
 const byTitle = (t) => ITEMS.find((i) => i.title === t);
 // An Ask reply as the worker returns it.
 export const ASK = {
