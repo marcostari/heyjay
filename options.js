@@ -6,11 +6,12 @@ const send = (type) => chrome.runtime.sendMessage({ type });
 const s = await getSettings();
 $("apiKey").value = s.apiKey;
 $("model").value = s.model;
+$("webSearch").checked = s.webSearch;
 
 async function save() {
-  await set("settings", { ...(await getSettings()), apiKey: $("apiKey").value.trim(), model: $("model").value.trim() || DEFAULT_SETTINGS.model });
+  await set("settings", { ...(await getSettings()), apiKey: $("apiKey").value.trim(), model: $("model").value.trim() || DEFAULT_SETTINGS.model, webSearch: $("webSearch").checked });
 }
-for (const id of ["apiKey", "model"]) $(id).addEventListener("change", save);
+for (const id of ["apiKey", "model", "webSearch"]) $(id).addEventListener("change", save);
 
 // Busy right after a click too, before the worker has taken its lock.
 let busyUntil = 0;

@@ -41,7 +41,7 @@ Press <kbd>⌘</kbd><kbd>⇧</kbd><kbd>Space</kbd> on any page.
 | <kbd>↑</kbd> <kbd>↓</kbd> | Select |
 | <kbd>↩</kbd> | Open |
 | <kbd>⌘</kbd><kbd>↩</kbd> | Open in a new tab |
-| <kbd>⇧</kbd><kbd>↩</kbd> | Ask what you typed as a question: matching bookmarks plus a few sites from the web |
+| <kbd>⇧</kbd><kbd>↩</kbd> | Ask what you typed as a question: matching bookmarks plus a few sites from the web (web search can be turned off in the settings) |
 | <kbd>⌘</kbd><kbd>,</kbd> | Settings |
 | <kbd>esc</kbd> | Close |
 

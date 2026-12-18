@@ -83,7 +83,8 @@ async function ask(q, seq) {
   const settings = await getSettings();
   if (!settings.apiKey) return { seq, error: "Add an OpenRouter API key in Settings to ask questions." };
   const items = await getIndex();
-  const { res, data, text } = await chat(settings, { messages: buildAskMessages(items, q), web: true });
+  const web = settings.webSearch;
+  const { res, data, text } = await chat(settings, { messages: buildAskMessages(items, q, web), web });
   if (res.status === 429) return { seq, error: "Rate limited, try again in a minute." };
   if (!res.ok || data.error) return { seq, error: data.error?.message || `HTTP ${res.status}` };
   const { answer, matches, suggestions } = parseAskReply(
@@ -98,7 +99,7 @@ async function ask(q, seq) {
       const { url, title, domain, path, description, tags } = items[index];
       return { url, title, domain, path, description, tags, reason };
     }),
-    suggestions,
+    suggestions: web ? suggestions : [],
   };
   if (answer || result.matches.length || suggestions.length) await saveAsk(q, result);
   return result;

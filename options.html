@@ -21,6 +21,11 @@
   a:hover{text-decoration:underline}
   input{box-sizing:border-box;width:100%;margin-top:8px;padding:6px 10px;font:inherit;color:inherit;background:var(--field);border:1px solid var(--line);border-radius:6px;outline:0}
   input:focus{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 30%,transparent)}
+  input[type=checkbox]{appearance:none;flex:none;position:relative;width:38px;height:22px;margin:0;padding:0;border:0;border-radius:11px;background:var(--track);cursor:pointer;transition:background .2s}
+  input[type=checkbox]::before{content:"";position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.3);transition:transform .2s}
+  input[type=checkbox]:checked{background:var(--accent)}
+  input[type=checkbox]:checked::before{transform:translateX(16px)}
+  input[type=checkbox]:focus:not(:focus-visible){box-shadow:none}
   button{font:inherit;color:inherit;background:var(--btn);border:1px solid var(--line);border-radius:6px;padding:4px 12px;cursor:pointer}
   button:active{opacity:.7}
   button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
@@ -86,6 +91,13 @@
 
 <h2>Ask</h2>
 <div class="card">
+  <div class="row line">
+    <div>
+      <div class="title"><label for="webSearch">Web search</label></div>
+      <div class="desc">Includes in answers sites you haven't bookmarked. OpenRouter charges about $0.007 per question for it, whatever the model.</div>
+    </div>
+    <input id="webSearch" type="checkbox" role="switch">
+  </div>
   <div class="row line">
     <div>
       <div class="title">Recent questions</div>

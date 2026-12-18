@@ -8,11 +8,16 @@ const items = [
 ];
 
 test("buildAskMessages puts the catalog in the system message and only the question in the user message", () => {
-  const [sys, user] = buildAskMessages(items, "which db?");
+  const [sys, user] = buildAskMessages(items, "which db?", true);
   assert.equal(sys.role, "system");
   assert.ok(sys.content.includes("1\tAlpha\ta.com\tDev / DB\tA db\tdb, sql"));
   assert.ok(sys.content.includes("2\tBeta\tb.com\t\t\t"));
   assert.deepEqual(user, { role: "user", content: "which db?" });
+});
+
+test("buildAskMessages asks for suggestions only with web search", () => {
+  assert.ok(buildAskMessages(items, "q", true)[0].content.includes("suggestions"));
+  assert.ok(!buildAskMessages(items, "q", false)[0].content.includes("suggestions"));
 });
 
 const parse = (obj, count = 5, urls = []) => parseAskReply(JSON.stringify(obj), count, urls);
