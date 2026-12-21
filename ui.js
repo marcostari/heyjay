@@ -428,6 +428,15 @@
 			render(res.matches || [], res.suggestions || []);
 		}
 
+		function showHistory(h) {
+			++seq;
+			stopStatus();
+			input.value = h.q;
+			hint.hidden = false;
+			showAnswer(h);
+			renderPills(h.q);
+		}
+
 		function renderPills(activeQ) {
 			pills.replaceChildren(
 				...history.map((h) => {
@@ -469,12 +478,7 @@
 							input.focus();
 							return;
 						}
-						++seq;
-						stopStatus();
-						input.value = h.q;
-						hint.hidden = false;
-						showAnswer(h);
-						renderPills(h.q);
+						showHistory(h);
 						input.focus();
 					});
 					return b;
@@ -507,6 +511,9 @@
 		}
 
 		function ask() {
+			const key = input.value.trim().toLowerCase();
+			const saved = history.find((h) => h.q.trim().toLowerCase() === key);
+			if (saved) return showHistory(saved);
 			const mine = ++seq;
 			stopStatus();
 			renderPills();
