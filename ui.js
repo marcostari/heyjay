@@ -28,6 +28,9 @@
 .bs-label{display:flex;justify-content:space-between;margin-bottom:4px;font-size:13px}
 .bs-label>:first-child{opacity:.6}
 .bs-note{opacity:.6}
+.bs-link{margin:0 0 0 12px;padding:0;border:0;background:none;font:inherit;color:#0a64d8;cursor:pointer}
+.bs-link:hover{text-decoration:underline}
+.bs-link[hidden]{display:none}
 .bs-field input{display:block;box-sizing:border-box;width:100%;margin:0;padding:7px 10px;font:inherit;border-radius:8px;outline:0;
   border:1px solid rgba(127,127,127,.35);background:rgba(127,127,127,.1);color:inherit}
 .bs-field input:focus,.bs-trail:focus{border-color:#0a64d8}
@@ -124,6 +127,7 @@
   .bs-pills+.bs-answer{border-top-color:rgba(255,255,255,.12)}
   .bs-pill.bs-active{background:#0a84ff}
   .bs-field input:focus,.bs-trail:focus{border-color:#0a84ff}
+  .bs-link{color:#4da3ff}
   .bs-error,.bs-buttons .bs-remove{color:#ff453a}
   .bs-buttons .bs-primary{background:#0a84ff}
   .bs-check[aria-checked=true] .bs-box{background:#0a84ff;border-color:#0a84ff}
@@ -665,6 +669,32 @@
 			};
 			const t = field("Title", bookmark ? bookmark.title : p.title || "");
 			const u = field("URL", bookmark ? bookmark.url : p.url);
+			// Shortcuts that trim the URL; each shows only while it would change something.
+			const trims = [
+				["Remove params", (x) => x.origin + x.pathname],
+				["Base URL", (x) => x.origin + "/"],
+			].map(([text, trim]) => {
+				const b = el("button", "bs-link", text);
+				b.type = "button";
+				b.addEventListener("click", () => {
+					u.inp.value = trim(new URL(u.inp.value.trim()));
+					showTrims();
+					u.inp.focus();
+				});
+				return { b, trim };
+			});
+			function showTrims() {
+				let x;
+				try {
+					x = new URL(u.inp.value.trim());
+				} catch {}
+				for (const { b, trim } of trims)
+					b.hidden = !x || trim(x) === x.href;
+			}
+			u.note.className = ""; // full opacity for the links
+			u.note.append(...trims.map((t) => t.b));
+			u.inp.addEventListener("input", showTrims);
+			showTrims();
 
 			// Folder paths drop the bookmarks bar (the first root) from the front.
 			const bar = folders[0]?.path || "";
