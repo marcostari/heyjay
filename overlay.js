@@ -12,6 +12,10 @@
 	host.id = ID;
 	host.style.cssText =
 		"all:initial;position:fixed;inset:0;z-index:2147483647;";
+	// Pages like ChatGPT catch typing in capture-phase listeners that run before ours and redirect it
+	// into their own composer, unless the event target looks editable. Events from the shadow input
+	// are retargeted to the host, so the host presents as editable and the panel opts back out.
+	host.contentEditable = "true";
 	const shadow = host.attachShadow({ mode: "closed" });
 
 	const style = document.createElement("style");
@@ -21,6 +25,7 @@
 .box{width:680px;max-width:calc(100vw - 32px)}`;
 	const backdrop = document.createElement("div");
 	backdrop.className = "backdrop";
+	backdrop.contentEditable = "false";
 	const box = document.createElement("div");
 	box.className = "box";
 	backdrop.append(box);
