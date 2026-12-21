@@ -657,7 +657,7 @@
 				const wrap = el("label", "bs-field");
 				const head = el("div", "bs-label");
 				const text = el("span", "", label);
-				const note = el("span", "bs-note");
+				const note = el("span");
 				head.append(text, note);
 				const inp = el("input");
 				inp.type = "text";
@@ -669,32 +669,61 @@
 			};
 			const t = field("Title", bookmark ? bookmark.title : p.title || "");
 			const u = field("URL", bookmark ? bookmark.url : p.url);
-			// Shortcuts that trim the URL; each shows only while it would change something.
-			const trims = [
-				["Remove params", (x) => x.origin + x.pathname],
-				["Base URL", (x) => x.origin + "/"],
-			].map(([text, trim]) => {
+			// Shortcuts beside the fields; each shows only while it would change something.
+			const shortcut = (target, text, apply) => {
 				const b = el("button", "bs-link", text);
 				b.type = "button";
 				b.addEventListener("click", () => {
-					u.inp.value = trim(new URL(u.inp.value.trim()));
-					showTrims();
-					u.inp.focus();
+					target.inp.value = apply();
+					showShortcuts();
+					target.inp.focus();
 				});
-				return { b, trim };
-			});
-			function showTrims() {
-				let x;
+				target.note.append(b);
+				return b;
+			};
+			const urlOf = () => {
 				try {
-					x = new URL(u.inp.value.trim());
-				} catch {}
-				for (const { b, trim } of trims)
-					b.hidden = !x || trim(x) === x.href;
+					return new URL(u.inp.value.trim());
+				} catch {
+					return null;
+				}
+			};
+			// The title segment that names the site: "DuckDB" in "An analytical SQL database – DuckDB".
+			const shortTitle = () => {
+				const x = urlOf();
+				const site = x?.hostname
+					.replace(/^www\./, "")
+					.split(".")
+					.slice(0, -1)
+					.pop();
+				if (!site) return "";
+				const norm = (v) =>
+					v.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
+				return (
+					t.inp.value
+						.split(/\s+[|–—·•-]\s+|:\s+/)
+						.map((v) => v.trim())
+						.find((v) => norm(v).includes(norm(site))) || ""
+				);
+			};
+			const trims = [
+				shortcut(u, "Remove params", () => {
+					const x = urlOf();
+					return x.origin + x.pathname;
+				}),
+				shortcut(u, "Base URL", () => urlOf().origin + "/"),
+			];
+			const shorten = shortcut(t, "Site name", shortTitle);
+			function showShortcuts() {
+				const x = urlOf();
+				trims[0].hidden = !x || x.origin + x.pathname === x.href;
+				trims[1].hidden = !x || x.origin + "/" === x.href;
+				const short = shortTitle();
+				shorten.hidden = !short || short === t.inp.value.trim();
 			}
-			u.note.className = ""; // full opacity for the links
-			u.note.append(...trims.map((t) => t.b));
-			u.inp.addEventListener("input", showTrims);
-			showTrims();
+			u.inp.addEventListener("input", showShortcuts);
+			t.inp.addEventListener("input", showShortcuts);
+			showShortcuts();
 
 			// Folder paths drop the bookmarks bar (the first root) from the front.
 			const bar = folders[0]?.path || "";
