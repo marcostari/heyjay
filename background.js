@@ -12,6 +12,9 @@ import {
 	buildFileMessages,
 	parseFileReply,
 	SCHEMA as FILE_SCHEMA,
+	buildNewFolderMessages,
+	parseNewFolderReply,
+	NEW_FOLDER_SCHEMA,
 } from "./lib/file.js";
 import { search, warm } from "./lib/search.js";
 
@@ -176,18 +179,25 @@ async function bookmarkState(url) {
 			(await chrome.bookmarks.getChildren(bookmark.parentId)).length ===
 			1;
 	}
-	return { bookmark, folders: list, fallbackId };
+	const { apiKey } = await getSettings();
+	return { bookmark, folders: list, fallbackId, hasKey: !!apiKey };
 }
 
-async function suggestFolder(page) {
-	const settings = await getSettings();
-	if (!settings.apiKey) return { error: "no key" };
+// The folders and a few bookmark titles from each, which the folder prompts list.
+async function folderCatalog() {
 	const list = folders(await chrome.bookmarks.getTree());
 	const samples = {};
 	for (const i of await getIndex()) {
 		const titles = (samples[i.parentId] ??= []);
 		if (titles.length < 5) titles.push(i.title);
 	}
+	return { list, samples };
+}
+
+async function suggestFolder(page) {
+	const settings = await getSettings();
+	if (!settings.apiKey) return { error: "no key" };
+	const { list, samples } = await folderCatalog();
 	const { text, error } = await chat(settings, {
 		messages: buildFileMessages(list, samples, page),
 		schema: FILE_SCHEMA,
@@ -196,6 +206,21 @@ async function suggestFolder(page) {
 	const { folderIndex, enrichment } = parseFileReply(text, list.length);
 	if (folderIndex == null) return { error: "No folder in reply" };
 	return { folderId: list[folderIndex].id, enrichment };
+}
+
+async function suggestNewFolder({ page, wanted, avoid }) {
+	const settings = await getSettings();
+	if (!settings.apiKey) return { error: "no key" };
+	const { list, samples } = await folderCatalog();
+	const { text, error } = await chat(settings, {
+		messages: buildNewFolderMessages(list, samples, page, {
+			wanted,
+			avoid,
+		}),
+		schema: NEW_FOLDER_SCHEMA,
+	});
+	if (error) return { error };
+	return parseNewFolderReply(text, list) || { error: "No folder in reply" };
 }
 
 // Read-modify-writes of enrichments run one at a time, so concurrent saves can't overwrite each other.
@@ -272,6 +297,9 @@ chrome.runtime.onMessage.addListener((msg, sender, respond) => {
 			return true;
 		case "suggestFolder":
 			reply(suggestFolder(msg.page));
+			return true;
+		case "suggestNewFolder":
+			reply(suggestNewFolder(msg));
 			return true;
 		case "saveBookmark":
 			reply(saveBookmark(msg));

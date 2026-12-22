@@ -1,6 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { buildFileMessages, parseFileReply } from "../lib/file.js";
+import {
+	buildFileMessages,
+	parseFileReply,
+	buildNewFolderMessages,
+	parseNewFolderReply,
+} from "../lib/file.js";
 import { folders } from "../lib/bookmarks.js";
 
 test("buildFileMessages puts the folder catalog in the system message and the page in the user message", () => {
@@ -79,6 +84,29 @@ test("parseFileReply is tolerant of fences, prose and garbage", () => {
 		folderIndex: null,
 		enrichment: null,
 	});
+});
+
+test("buildNewFolderMessages passes wanted and avoid with the page", () => {
+	const page = { url: "https://a.com", title: "A" };
+	const extra = { wanted: "browsers", avoid: ["Bookmarks bar / Browsers"] };
+	const [, user] = buildNewFolderMessages([], {}, page, extra);
+	assert.deepEqual(JSON.parse(user.content), { ...page, ...extra });
+});
+
+test("parseNewFolderReply places the new folder beside the chosen one, or inside a root", () => {
+	const list = [
+		{ id: "1", parentId: "0", path: "Bookmarks bar" },
+		{ id: "5", parentId: "1", path: "Bookmarks bar / Dev" },
+	];
+	const parse = (beside, name) =>
+		parseNewFolderReply(reply({ why: "w", beside, name }), list);
+	assert.deepEqual(parse("2", " CI / CD "), {
+		parentId: "1",
+		title: "CI/CD",
+	});
+	assert.deepEqual(parse("1", "Travel"), { parentId: "1", title: "Travel" });
+	assert.equal(parse("3", "Travel"), null);
+	assert.equal(parse("2", " "), null);
 });
 
 test("folders lists every folder except the root, with paths from the top", () => {

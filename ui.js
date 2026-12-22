@@ -42,6 +42,11 @@
 .bs-tag{margin-left:6px;font-size:12px;opacity:.6}
 .bs-pick>.bs-field{display:flex;gap:8px;margin-top:0}
 .bs-pick>.bs-field input{flex:1;width:auto}
+.bs-suggest{flex:none;display:grid;place-items:center;width:40px}
+.bs-small.bs-suggest{padding:0;color:#7c3aed}
+.bs-suggest:disabled{cursor:default}
+.bs-suggest svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.bs-suggest .bs-spin{margin:0}
 .bs-pick .bs-list{max-height:340px;margin:12px -20px -18px}
 .bs-row.bs-compact{height:34px;gap:8px}
 .bs-compact>.bs-line:first-child{flex:none;max-width:60%}
@@ -121,6 +126,9 @@
 .bs-row.bs-sel{background:#0a64d8;color:#fff}
 .bs-crow.bs-sel svg{opacity:.9}
 .bs-row.bs-sel .bs-domain,.bs-row.bs-sel .bs-desc,.bs-row.bs-sel .bs-folder,.bs-row.bs-sel .bs-dim{opacity:.8}
+.bs-row.bs-new{color:#7c3aed}
+.bs-crow.bs-new svg{opacity:1}
+.bs-row.bs-sel.bs-new{background:#7c3aed;color:#fff}
 @media (prefers-color-scheme:dark){
   .bs-panel{color:#f5f5f7;background:rgba(40,40,42,.8);border-color:rgba(255,255,255,.14)}
   .bs-input::placeholder{color:rgba(235,235,245,.35)}
@@ -135,6 +143,8 @@
   .bs-list:not(:empty),.bs-cols,.bs-pfoot{border-top-color:rgba(255,255,255,.12)}
   .bs-crow input{border-color:#0a84ff}
   .bs-row.bs-sel{background:#0a84ff}
+  .bs-small.bs-suggest,.bs-row.bs-new{color:#a78bfa}
+  .bs-row.bs-sel.bs-new{background:#8b5cf6;color:#fff}
 }`;
 
 	// Shown while Ask waits.
@@ -246,6 +256,24 @@
 				"path",
 				{
 					d: "M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z",
+				},
+			],
+		]);
+	// A folder with an AI sparkle at its top right.
+	const suggestIcon = () =>
+		svgIcon([
+			[
+				"path",
+				{
+					d: "M22 13v5a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9h.43",
+				},
+			],
+			[
+				"path",
+				{
+					d: "M18.5 1.5c.4 2.6 1.9 4.1 4.5 4.5-2.6.4-4.1 1.9-4.5 4.5-.4-2.6-1.9-4.1-4.5-4.5 2.6-.4 4.1-1.9 4.5-4.5z",
+					fill: "currentColor",
+					stroke: "none",
 				},
 			],
 		]);
@@ -647,7 +675,7 @@
 		async function openForm(focusRemove) {
 			const ctx = await ready;
 			if (!ctx || editing) return;
-			const { bookmark, folders, fallbackId } = ctx.state;
+			const { bookmark, folders, fallbackId, hasKey } = ctx.state;
 			const p = bookmark ? ctx.page : (await page(true)) || ctx.page;
 			const pathOf = (id) => folders.find((f) => f.id === id)?.path || "";
 			const mine = ++formSeq;
@@ -826,7 +854,15 @@
 				const cancel = el("button", "bs-small", "Cancel");
 				cancel.type = "button";
 				cancel.addEventListener("click", () => close());
-				wrap.append(search, cancel);
+				const suggest = el("button", "bs-small bs-suggest");
+				suggest.type = "button";
+				suggest.title = "Suggest a new folder";
+				suggest.setAttribute("aria-label", suggest.title);
+				suggest.append(suggestIcon());
+				suggest.addEventListener("mousedown", (e) =>
+					e.preventDefault(),
+				); // keeps focus in the search input
+				wrap.append(search, ...(hasKey ? [suggest] : []), cancel);
 				const list = el("div", "bs-list");
 				const strip = el("div", "bs-cols");
 				const ftrail = el("span", "bs-ftrail");
@@ -973,10 +1009,16 @@
 				// Column view, shown while the search is empty: sel is the selected folder.
 				const barId = folders[0].id;
 				const byId = new Map(folders.map((f) => [f.id, f]));
-				const kids = (id) => folders.filter((f) => f.parentId === id);
+				// The suggested folder: shaped like a folder so the columns treat it as one, but never in `folders`.
+				const NEW = "suggested";
+				let suggestion = null;
+				const kids = (id) =>
+					(suggestion ? [...folders, suggestion] : folders).filter(
+						(f) => f.parentId === id,
+					);
 				const name = (f) => segs(f.path).pop();
 				const roots = folders.filter((f) => !byId.has(f.parentId));
-				const top = [...kids(barId), null, ...roots.slice(1)]; // null is the divider
+				const top = () => [...kids(barId), null, ...roots.slice(1)]; // null is the divider
 				const atTop = (f) =>
 					f.parentId === barId || !byId.has(f.parentId);
 				let sel = byId.has(pending ? pending.parentId : folderId)
@@ -985,7 +1027,13 @@
 						: folderId
 					: barId;
 				let naming = null;
-				choose.addEventListener("click", () => close({ id: sel }));
+				const pick = (id) => {
+					if (id !== NEW) return close({ id });
+					const { parentId, title } = suggestion;
+					const parents = segs(byId.get(parentId).path);
+					close({ create: { parentId, title, parents } });
+				};
+				choose.addEventListener("click", () => pick(sel));
 				strip.addEventListener(
 					"mousedown",
 					(e) => e.target.tagName !== "INPUT" && e.preventDefault(),
@@ -1023,8 +1071,9 @@
 									if (
 										kids(sel).some(
 											(f) =>
+												f.id !== NEW &&
 												name(f).toLowerCase() ===
-												title.toLowerCase(),
+													title.toLowerCase(),
 										)
 									)
 										dup.hidden = false;
@@ -1055,16 +1104,23 @@
 					for (let f = byId.get(sel); f; f = byId.get(f.parentId))
 						chain.unshift(f.id);
 					const path = chain[0] === barId ? chain.slice(1) : chain;
-					const cols = [top, ...path.map(kids)];
-					const last = cols.length - 1;
-					const at = path.length
-						? cols[last].length
-						: kids(barId).length;
-					cols[last] = [
-						...cols[last].slice(0, at),
-						"new",
-						...cols[last].slice(at),
+					// The suggested folder doesn't exist yet, so nothing can go inside it.
+					const suggested = sel === NEW;
+					const cols = [
+						top(),
+						...(suggested ? path.slice(0, -1) : path).map(kids),
 					];
+					if (!suggested) {
+						const last = cols.length - 1;
+						const at = path.length
+							? cols[last].length
+							: kids(barId).length;
+						cols[last] = [
+							...cols[last].slice(0, at),
+							"new",
+							...cols[last].slice(at),
+						];
+					}
 					const scroll = [...strip.children].map((c) => c.scrollTop);
 					strip.replaceChildren(
 						...cols.map((items) => {
@@ -1080,17 +1136,20 @@
 												? " bs-sel"
 												: path.includes(f.id)
 													? " bs-anc"
-													: ""),
+													: "") +
+											(f.id === NEW ? " bs-new" : ""),
 									);
 									row.append(
-										folderIcon(),
+										f.id === NEW
+											? suggestIcon()
+											: folderIcon(),
 										el("span", "bs-line", name(f)),
 										...(kids(f.id).length
 											? [chevronIcon()]
 											: []),
 									);
 									row.addEventListener("click", (e) => {
-										if (e.detail > 1) close({ id: f.id });
+										if (e.detail > 1) pick(f.id);
 										else {
 											sel = f.id;
 											renderCols();
@@ -1129,6 +1188,7 @@
 							});
 							return [c, el("span", "bs-dim", " › ")];
 						}),
+						...(suggested ? [el("span", "bs-tag", "new")] : []),
 					);
 				};
 				const refresh = () => {
@@ -1141,7 +1201,7 @@
 				const colKey = (e) => {
 					const f = byId.get(sel);
 					const sibs = atTop(f)
-						? top.filter(Boolean)
+						? top().filter(Boolean)
 						: kids(f.parentId);
 					const move = (to) => {
 						if (!to) return;
@@ -1160,13 +1220,61 @@
 					} else if (e.key === "ArrowRight") move(kids(sel)[0]);
 					else if (e.key === "ArrowLeft")
 						move(atTop(f) ? null : byId.get(f.parentId));
-					else if (e.key === "Enter") close({ id: sel });
+					else if (e.key === "Enter") pick(sel);
 					else return;
 					e.preventDefault();
 				};
 				search.addEventListener("input", refresh);
+				const avoid = []; // suggestions already shown, so another click gives a different place
+				let wanted; // kept for the next click, since the reply clears the search
+				suggest.addEventListener("click", async () => {
+					wanted = search.value.split(/[>›]/).pop().trim() || wanted;
+					search.focus(); // a keyboard activation leaves focus on the button about to be disabled
+					suggest.disabled = true;
+					suggest.replaceChildren(el("span", "bs-spin"));
+					const res = await send({
+						type: "suggestNewFolder",
+						page: p,
+						wanted,
+						avoid: avoid.length ? avoid : undefined,
+					});
+					if (!view.isConnected) return;
+					suggest.disabled = false;
+					suggest.replaceChildren(suggestIcon());
+					search.value = "";
+					const parent = byId.get(res?.parentId);
+					if (!parent) {
+						refresh();
+						ftrail.replaceChildren(
+							el("span", "bs-dim", "Couldn't suggest a folder"),
+						);
+						return;
+					}
+					const { title } = res;
+					const path = parent.path + " / " + title;
+					avoid.push(path);
+					suggestion = null;
+					byId.delete(NEW);
+					const same = kids(parent.id).find(
+						(f) => name(f).toLowerCase() === title.toLowerCase(),
+					);
+					if (same) sel = same.id;
+					else {
+						suggestion = {
+							id: NEW,
+							parentId: parent.id,
+							title,
+							path,
+						};
+						byId.set(NEW, suggestion);
+						sel = NEW;
+					}
+					refresh();
+				});
 				picker = (e) => {
 					if (e.target.closest?.(".bs-crow")) return; // the new folder name field handles its own keys
+					if (e.key === "Enter" && e.target.tagName === "BUTTON")
+						return; // native button activation
 					if (e.key === "Escape") {
 						e.preventDefault();
 						close();

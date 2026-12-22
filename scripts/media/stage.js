@@ -80,7 +80,12 @@ async function handle(msg) {
 			db.askHistory.unshift({ q: msg.q, ...ASK }); // as the worker saves it
 			return { seq: msg.seq, ...ASK };
 		case "bookmarkState":
-			return { bookmark: null, folders: FOLDERS, fallbackId: "1" };
+			return {
+				bookmark: null,
+				folders: FOLDERS,
+				fallbackId: "1",
+				hasKey: true,
+			};
 		case "suggestFolder":
 			await sleep(400);
 			return {
@@ -88,6 +93,14 @@ async function handle(msg) {
 					["Bookmarks bar", ...ADD.folder.split("/")].join(" / "),
 				),
 				enrichment: ADD.enrichment,
+			};
+		case "suggestNewFolder":
+			await sleep(600);
+			return {
+				parentId: folderOf(
+					"Bookmarks bar / " + ADD.folder.split("/")[0],
+				),
+				title: "Reference",
 			};
 		case "open": {
 			const item = ITEMS.find((i) => i.url === msg.url);
