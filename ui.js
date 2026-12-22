@@ -28,8 +28,14 @@
 .bs-label{display:flex;justify-content:space-between;margin-bottom:4px;font-size:13px}
 .bs-label>:first-child{opacity:.6}
 .bs-note{opacity:.6}
+.bs-text{display:grid;grid-template-columns:1fr auto}
+.bs-text>span{margin-bottom:4px;font-size:13px}
+.bs-text>:first-child{opacity:.6}
+.bs-text>input{grid-area:2/1/3/3}
+.bs-text>:last-child{grid-area:1/2}
 .bs-link{margin:0 0 0 12px;padding:0;border:0;background:none;font:inherit;color:#0a64d8;cursor:pointer}
 .bs-link:hover{text-decoration:underline}
+.bs-link:focus-visible{outline:2px solid #0a64d8;outline-offset:2px}
 .bs-link[hidden]{display:none}
 .bs-field input{display:block;box-sizing:border-box;width:100%;margin:0;padding:7px 10px;font:inherit;border-radius:8px;outline:0;
   border:1px solid rgba(127,127,127,.35);background:rgba(127,127,127,.1);color:inherit}
@@ -682,17 +688,16 @@
 			editing = true;
 
 			const field = (label, value) => {
-				const wrap = el("label", "bs-field");
-				const head = el("div", "bs-label");
+				const wrap = el("label", "bs-field bs-text");
 				const text = el("span", "", label);
 				const note = el("span");
-				head.append(text, note);
 				const inp = el("input");
 				inp.type = "text";
 				inp.value = value;
 				inp.spellcheck = false;
 				inp.autocomplete = "off";
-				wrap.append(head, inp);
+				// The shortcuts follow the input in the DOM, so Tab reaches them from it; the grid shows them above.
+				wrap.append(text, inp, note);
 				return { wrap, inp, note };
 			};
 			const t = field("Title", bookmark ? bookmark.title : p.title || "");
@@ -703,8 +708,8 @@
 				b.type = "button";
 				b.addEventListener("click", () => {
 					target.inp.value = apply();
+					target.inp.focus(); // before the button hides, or focus jumps to the first field
 					showShortcuts();
-					target.inp.focus();
 				});
 				target.note.append(b);
 				return b;
