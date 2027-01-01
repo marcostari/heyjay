@@ -399,7 +399,7 @@
 		function open(r, newTab) {
 			if (r.action) return r.action();
 			chrome.runtime.sendMessage({ type: "open", url: r.url, newTab });
-			onClose();
+			if (!newTab) onClose();
 		}
 
 		function makeRow(r, second, folder, icon) {

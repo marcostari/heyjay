@@ -70,7 +70,7 @@ async function recordOpen(url) {
 
 async function openUrl(url, newTab, sender) {
 	recordOpen(url);
-	if (newTab) return chrome.tabs.create({ url });
+	if (newTab) return chrome.tabs.create({ url, active: false });
 	let tabId = sender.tab?.id;
 	if (tabId == null)
 		[{ id: tabId }] = await chrome.tabs.query({
